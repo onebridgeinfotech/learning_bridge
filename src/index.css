@@ -1,0 +1,140 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    /* Refined Campusly Palette: Pine Forest Green, Very Light Oak Brown & Light Mist Gray */
+    --campus-gray: #F5F6F4;
+    --campus-surface: #FFFFFF;
+    --campus-oat: #F1ECE3;
+    --campus-oat-strong: #E6DEC8;
+    --campus-oat-border: #DCD2C0;
+    --campus-oat-ink: #6E5A44;
+    --campus-border: #E5E7E4;
+    --campus-forest: #12291F;
+    --campus-green: #163829;
+    --campus-green-hover: #214E3A;
+    --campus-ink: #111915;
+    --campus-muted: #58635D;
+    --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--campus-gray);
+    color: var(--campus-ink);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  code, pre, .font-mono {
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.font-editorial {
+  font-family: var(--font-sans);
+  letter-spacing: -0.03em;
+}
+
+/* Quiet Minimal Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #ECEEEA;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(22, 56, 41, 0.24);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(22, 56, 41, 0.48);
+}
+
+/* Liquid Glassmorphism (Showcase Only) */
+.glass-card {
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+}
+
+/* Clean Architectural Card */
+.halden-surface {
+  background: var(--campus-surface);
+  border: 1px solid var(--campus-border);
+  box-shadow:
+    0 1px 2px rgba(18, 41, 31, 0.03),
+    0 8px 22px -12px rgba(18, 41, 31, 0.06);
+}
+
+.halden-card {
+  background: var(--campus-surface);
+  border: 1px solid var(--campus-border);
+  box-shadow:
+    0 1px 2px rgba(18, 41, 31, 0.03),
+    0 6px 18px -10px rgba(18, 41, 31, 0.05);
+  transition: border-color 150ms ease-out, box-shadow 150ms ease-out;
+}
+
+.halden-card:hover {
+  border-color: #CBD3CE;
+  box-shadow: 0 10px 26px -10px rgba(18, 41, 31, 0.1);
+}
+
+/* Deep Pine Header Anchor (#163829) */
+.halden-graphite-panel {
+  background: linear-gradient(135deg, #12291F 0%, #193D2D 100%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #FFFFFF;
+  box-shadow: 0 10px 28px -10px rgba(18, 41, 31, 0.28);
+}
+
+/* Very Light Oak Brown Accent Panel (#F1ECE3) */
+.halden-limestone-panel {
+  background: var(--campus-oat);
+  border: 1px solid var(--campus-oat-border);
+  color: var(--campus-forest);
+}
+
+/* Pine Green Focal Card */
+.halden-klein-panel {
+  background: var(--campus-green);
+  border: 1px solid #214E3A;
+  color: #FFFFFF;
+  box-shadow: 0 10px 26px -10px rgba(22, 56, 41, 0.34);
+}
+
+/* Compact Floating Corner Dock */
+.halden-dock {
+  background: rgba(18, 41, 31, 0.96);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(230, 222, 200, 0.22);
+  box-shadow: 0 14px 34px -8px rgba(18, 41, 31, 0.45);
+}
+
+/* Restrained Tactile Press */
+.btn-tactile {
+  transition: transform 140ms ease-out, background-color 150ms ease-out, border-color 150ms ease-out;
+}
+
+.btn-tactile:active {
+  transform: scale(0.98);
+}
+
+/* Airy Light Gray Ground */
+.bg-halden-canvas {
+  background-color: var(--campus-gray);
+}

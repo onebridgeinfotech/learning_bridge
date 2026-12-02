@@ -1,0 +1,47 @@
+name: Campusly 100% Free Keep-Alive & Backup
+
+on:
+  schedule:
+    # Runs every day at 06:00 UTC (11:30 AM IST)
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+
+jobs:
+  ping-keepalive:
+    name: Ping Supabase & Prevent Dormancy
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Keep-Alive RPC Endpoint
+        if: env.SUPABASE_URL != ''
+        run: |
+          echo "Pinging Supabase keep-alive endpoint..."
+          curl -fsS -X POST "${{ secrets.SUPABASE_URL }}/rest/v1/rpc/ping" \
+            -H "apikey: ${{ secrets.SUPABASE_ANON_KEY }}" \
+            -H "Authorization: Bearer ${{ secrets.SUPABASE_ANON_KEY }}" \
+            -H "Content-Type: application/json" \
+            -d '{}'
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+
+  backup-db:
+    name: Automated PostgreSQL Backup (Free)
+    runs-on: ubuntu-latest
+    needs: ping-keepalive
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Install PostgreSQL Tools
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y postgresql-client
+
+      - name: Run pg_dump
+        if: env.DATABASE_URL != ''
+        run: |
+          mkdir -p backups
+          pg_dump "${{ secrets.DATABASE_URL }}" | gzip > backups/campusly_$(date +%Y%m%d_%H%M%S).sql.gz
+          echo "Database dump created."
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
