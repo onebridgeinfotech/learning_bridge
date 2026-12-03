@@ -16,8 +16,13 @@ import {
   MarkRecord,
   SectionFacultyMatrix,
   SectionSubjectTeacher,
-  AuditLogEntry
+  AuditLogEntry,
+  BusRoute,
+  StudentBusAssignment,
+  BusTrip,
+  BusAttendanceRecord
 } from '../types';
+import { computeStudentFeeTotal } from './domainLogic';
 
 export const INITIAL_SCHOOL_SETTINGS: SchoolSettings = {
   id: 'school-main-01',
@@ -101,6 +106,14 @@ export const DEMO_USERS: Record<string, UserProfile> = {
     email: 'aarav.sharma@student.dpa.edu.in',
     phone: '+91 99887 76655',
     linkedStudentId: 'stu-05a-01'
+  },
+  bus_staff: {
+    id: 'user-bus-01',
+    role: 'bus_staff',
+    fullName: 'Venkatesh Goud',
+    email: 'bus14@dpa.edu.in',
+    phone: '+91 98490 77214',
+    assignedBusId: 'bus-14'
   }
 };
 
@@ -162,6 +175,7 @@ export const generateSyntheticStudents = (): Student[] => {
       classTeacherPhone: '+91 98490 44556',
       active: true,
       feeMatched: true,
+      usesBus: true,
       attendancePct: 94.5,
       recentRemarksCount: 1,
       feeStatus: 'partial'
@@ -187,6 +201,7 @@ export const generateSyntheticStudents = (): Student[] => {
       classTeacherPhone: '+91 98490 66778',
       active: true,
       feeMatched: true,
+      usesBus: true,
       attendancePct: 98.2,
       recentRemarksCount: 0,
       feeStatus: 'paid'
@@ -213,6 +228,7 @@ export const generateSyntheticStudents = (): Student[] => {
       classTeacherPhone: '+91 98490 44556',
       active: true,
       feeMatched: false,
+      usesBus: true,
       isLateJoiner: true,
       joinedOn: '2026-11-28',
       attendancePct: 100,
@@ -240,6 +256,7 @@ export const generateSyntheticStudents = (): Student[] => {
       classTeacherPhone: '+91 98490 44559',
       active: true,
       feeMatched: false,
+      usesBus: false,
       isLateJoiner: true,
       joinedOn: '2026-11-29',
       attendancePct: 100,
@@ -295,6 +312,7 @@ export const generateSyntheticStudents = (): Student[] => {
           classTeacherPhone: ct.phone,
           active: true,
           feeMatched: true,
+          usesBus: count % 4 !== 3,
           attendancePct: Math.round((70 + (count % 29)) * 10) / 10,
           recentRemarksCount: count % 6 === 0 ? 3 : (count % 3 === 0 ? 1 : 0),
           feeStatus
@@ -338,15 +356,18 @@ export const generateInitialInvoicesAndPayments = (students: Student[]): { invoi
 
   students.forEach((stu, idx) => {
     const struct = INITIAL_FEE_STRUCTURES.find(fs => fs.classId === stu.classId) || INITIAL_FEE_STRUCTURES[0];
-    const total = struct.totalAnnualAmount;
+    const usesBus = stu.usesBus !== false;
+    const { total, transportFeeAmount } = computeStudentFeeTotal(struct, usesBus);
     const concession = stu.id === 'stu-05a-01' ? 5000 : (stu.id === 'stu-late-01' ? 25000 : 0);
     const concessionReason =
       stu.id === 'stu-05a-01'
         ? 'Sibling concession (Sister Ananya in Class 8)'
         : stu.id === 'stu-late-01'
         ? 'Late Joiner Term 1 Proration (Joined Nov 2026)'
+        : !usesBus
+        ? 'Transport facility opted out at joining'
         : undefined;
-    const payable = total - concession;
+    const payable = Math.max(0, total - concession);
 
     let paidAmount = 0;
     let dueDate = '2026-12-10';
@@ -385,6 +406,8 @@ export const generateInitialInvoicesAndPayments = (students: Student[]): { invoi
       paidAmount,
       balanceAmount,
       status: stu.feeStatus,
+      includesTransport: usesBus,
+      transportFeeAmount,
       dueDate,
       createdAt: '2026-06-01'
     });
@@ -820,6 +843,9 @@ export const INITIAL_PERMISSIONS: PermissionRow[] = [
   { role: 'admin', resource: 'complaints', action: 'reply', allowed: true },
   { role: 'admin', resource: 'complaints', action: 'view', allowed: true },
   { role: 'admin', resource: 'settings', action: 'write', allowed: true },
+  { role: 'admin', resource: 'bus', action: 'view', allowed: true },
+  { role: 'admin', resource: 'bus', action: 'manage', allowed: true },
+  { role: 'admin', resource: 'bus_attendance', action: 'take', allowed: true },
 
   // HOD
   { role: 'hod', resource: 'students', action: 'view', allowed: true },
@@ -833,6 +859,9 @@ export const INITIAL_PERMISSIONS: PermissionRow[] = [
   { role: 'hod', resource: 'complaints', action: 'reply', allowed: true },
   { role: 'hod', resource: 'complaints', action: 'view', allowed: true },
   { role: 'hod', resource: 'settings', action: 'write', allowed: false },
+  { role: 'hod', resource: 'bus', action: 'view', allowed: true },
+  { role: 'hod', resource: 'bus', action: 'manage', allowed: false },
+  { role: 'hod', resource: 'bus_attendance', action: 'take', allowed: false },
 
   // Teacher
   { role: 'teacher', resource: 'students', action: 'view', allowed: true },
@@ -846,6 +875,9 @@ export const INITIAL_PERMISSIONS: PermissionRow[] = [
   { role: 'teacher', resource: 'complaints', action: 'reply', allowed: true },
   { role: 'teacher', resource: 'complaints', action: 'view', allowed: true },
   { role: 'teacher', resource: 'settings', action: 'write', allowed: false },
+  { role: 'teacher', resource: 'bus', action: 'view', allowed: true },
+  { role: 'teacher', resource: 'bus', action: 'manage', allowed: false },
+  { role: 'teacher', resource: 'bus_attendance', action: 'take', allowed: false },
 
   // Fee Dept
   { role: 'fee_dept', resource: 'students', action: 'view', allowed: true },
@@ -859,6 +891,9 @@ export const INITIAL_PERMISSIONS: PermissionRow[] = [
   { role: 'fee_dept', resource: 'complaints', action: 'reply', allowed: false },
   { role: 'fee_dept', resource: 'complaints', action: 'view', allowed: false },
   { role: 'fee_dept', resource: 'settings', action: 'write', allowed: false },
+  { role: 'fee_dept', resource: 'bus', action: 'view', allowed: true },
+  { role: 'fee_dept', resource: 'bus', action: 'manage', allowed: false },
+  { role: 'fee_dept', resource: 'bus_attendance', action: 'take', allowed: false },
 
   // Parent
   { role: 'parent', resource: 'students', action: 'view', allowed: true },
@@ -872,6 +907,9 @@ export const INITIAL_PERMISSIONS: PermissionRow[] = [
   { role: 'parent', resource: 'complaints', action: 'reply', allowed: true },
   { role: 'parent', resource: 'complaints', action: 'view', allowed: true },
   { role: 'parent', resource: 'settings', action: 'write', allowed: false },
+  { role: 'parent', resource: 'bus', action: 'view', allowed: true },
+  { role: 'parent', resource: 'bus', action: 'manage', allowed: false },
+  { role: 'parent', resource: 'bus_attendance', action: 'take', allowed: false },
 
   // Student (Read-Only Portal)
   { role: 'student', resource: 'students', action: 'view', allowed: true },
@@ -884,7 +922,26 @@ export const INITIAL_PERMISSIONS: PermissionRow[] = [
   { role: 'student', resource: 'complaints', action: 'create', allowed: false },
   { role: 'student', resource: 'complaints', action: 'reply', allowed: false },
   { role: 'student', resource: 'complaints', action: 'view', allowed: false },
-  { role: 'student', resource: 'settings', action: 'write', allowed: false }
+  { role: 'student', resource: 'settings', action: 'write', allowed: false },
+  { role: 'student', resource: 'bus', action: 'view', allowed: true },
+  { role: 'student', resource: 'bus', action: 'manage', allowed: false },
+  { role: 'student', resource: 'bus_attendance', action: 'take', allowed: false },
+
+  // Bus Staff (Driver / Attendant — minimal focused workspace)
+  { role: 'bus_staff', resource: 'students', action: 'view', allowed: false },
+  { role: 'bus_staff', resource: 'students', action: 'write', allowed: false },
+  { role: 'bus_staff', resource: 'fees', action: 'manage', allowed: false },
+  { role: 'bus_staff', resource: 'invoices', action: 'view', allowed: false },
+  { role: 'bus_staff', resource: 'payments', action: 'record', allowed: false },
+  { role: 'bus_staff', resource: 'notices', action: 'create', allowed: false },
+  { role: 'bus_staff', resource: 'notices', action: 'view', allowed: true },
+  { role: 'bus_staff', resource: 'complaints', action: 'create', allowed: false },
+  { role: 'bus_staff', resource: 'complaints', action: 'reply', allowed: false },
+  { role: 'bus_staff', resource: 'complaints', action: 'view', allowed: false },
+  { role: 'bus_staff', resource: 'settings', action: 'write', allowed: false },
+  { role: 'bus_staff', resource: 'bus', action: 'view', allowed: true },
+  { role: 'bus_staff', resource: 'bus', action: 'manage', allowed: false },
+  { role: 'bus_staff', resource: 'bus_attendance', action: 'take', allowed: true }
 ];
 
 export const INITIAL_NOTICE_RULES: NoticeRuleRow[] = [
@@ -1038,3 +1095,226 @@ export const INITIAL_AUDIT_LOGS: AuditLogEntry[] = [
     createdAt: '2026-11-29T15:40:00Z'
   }
 ];
+
+export const INITIAL_BUS_ROUTES: BusRoute[] = [
+  {
+    id: 'bus-14',
+    busNumber: 'BUS-14',
+    registrationNo: 'TS-09-UB-4414',
+    routeName: 'Route 14 • Jubilee Hills – Madhapur',
+    capacity: 42,
+    driverName: 'Ramesh Yadav',
+    driverPhone: '+91 98490 77114',
+    attendantProfileId: 'user-bus-01',
+    attendantName: 'Venkatesh Goud',
+    attendantPhone: '+91 98490 77214',
+    annualFee: 18000,
+    active: true,
+    stops: [
+      { id: 'stop-14-1', busId: 'bus-14', stopOrder: 1, stopName: 'Madhapur Image Hospital', pickupTime: '07:20 AM', dropTime: '04:35 PM', lat: 17.4418, lng: 78.3915 },
+      { id: 'stop-14-2', busId: 'bus-14', stopOrder: 2, stopName: 'Hitech City Cyber Towers', pickupTime: '07:30 AM', dropTime: '04:25 PM', lat: 17.4504, lng: 78.3812 },
+      { id: 'stop-14-3', busId: 'bus-14', stopOrder: 3, stopName: 'Jubilee Hills Checkpost', pickupTime: '07:42 AM', dropTime: '04:12 PM', lat: 17.4289, lng: 78.4126 },
+      { id: 'stop-14-4', busId: 'bus-14', stopOrder: 4, stopName: 'Peddamma Gudi Metro', pickupTime: '07:52 AM', dropTime: '04:02 PM', lat: 17.4307, lng: 78.4084 },
+      { id: 'stop-14-5', busId: 'bus-14', stopOrder: 5, stopName: 'Campus Square School Gate', pickupTime: '08:10 AM', dropTime: '03:45 PM', lat: 17.4342, lng: 78.4041 }
+    ]
+  },
+  {
+    id: 'bus-07',
+    busNumber: 'BUS-07',
+    registrationNo: 'TS-09-UB-2207',
+    routeName: 'Route 07 • Banjara Hills – Somajiguda',
+    capacity: 40,
+    driverName: 'Srinivas Rao',
+    driverPhone: '+91 98490 77107',
+    attendantName: 'Lakshmi Narayana',
+    attendantPhone: '+91 98490 77207',
+    annualFee: 18000,
+    active: true,
+    stops: [
+      { id: 'stop-07-1', busId: 'bus-07', stopOrder: 1, stopName: 'Somajiguda Circle', pickupTime: '07:25 AM', dropTime: '04:30 PM', lat: 17.4239, lng: 78.4580 },
+      { id: 'stop-07-2', busId: 'bus-07', stopOrder: 2, stopName: 'Banjara Hills Road No. 12', pickupTime: '07:38 AM', dropTime: '04:18 PM', lat: 17.4121, lng: 78.4424 },
+      { id: 'stop-07-3', busId: 'bus-07', stopOrder: 3, stopName: 'KBR Park Junction', pickupTime: '07:52 AM', dropTime: '04:04 PM', lat: 17.4230, lng: 78.4202 },
+      { id: 'stop-07-4', busId: 'bus-07', stopOrder: 4, stopName: 'Campus Square School Gate', pickupTime: '08:10 AM', dropTime: '03:45 PM', lat: 17.4342, lng: 78.4041 }
+    ]
+  },
+  {
+    id: 'bus-11',
+    busNumber: 'BUS-11',
+    registrationNo: 'TS-09-UB-3111',
+    routeName: 'Route 11 • Kondapur – Gachibowli',
+    capacity: 45,
+    driverName: 'Mahesh Kumar',
+    driverPhone: '+91 98490 77111',
+    attendantName: 'Prakash Reddy',
+    attendantPhone: '+91 98490 77211',
+    annualFee: 18000,
+    active: true,
+    stops: [
+      { id: 'stop-11-1', busId: 'bus-11', stopOrder: 1, stopName: 'Kondapur RTA Office', pickupTime: '07:15 AM', dropTime: '04:40 PM', lat: 17.4622, lng: 78.3568 },
+      { id: 'stop-11-2', busId: 'bus-11', stopOrder: 2, stopName: 'Gachibowli Stadium', pickupTime: '07:32 AM', dropTime: '04:22 PM', lat: 17.4401, lng: 78.3489 },
+      { id: 'stop-11-3', busId: 'bus-11', stopOrder: 3, stopName: 'Mindspace Underpass', pickupTime: '07:48 AM', dropTime: '04:05 PM', lat: 17.4435, lng: 78.3772 },
+      { id: 'stop-11-4', busId: 'bus-11', stopOrder: 4, stopName: 'Campus Square School Gate', pickupTime: '08:10 AM', dropTime: '03:45 PM', lat: 17.4342, lng: 78.4041 }
+    ]
+  },
+  {
+    id: 'bus-19',
+    busNumber: 'BUS-19',
+    registrationNo: 'TS-09-UB-5519',
+    routeName: 'Route 19 • Film Nagar – Tolichowki',
+    capacity: 36,
+    driverName: 'Imran Khan',
+    driverPhone: '+91 98490 77119',
+    attendantName: 'Raju Naik',
+    attendantPhone: '+91 98490 77219',
+    annualFee: 18000,
+    active: true,
+    stops: [
+      { id: 'stop-19-1', busId: 'bus-19', stopOrder: 1, stopName: 'Tolichowki Cross Road', pickupTime: '07:28 AM', dropTime: '04:28 PM', lat: 17.3986, lng: 78.4148 },
+      { id: 'stop-19-2', busId: 'bus-19', stopOrder: 2, stopName: 'Film Nagar Temple', pickupTime: '07:42 AM', dropTime: '04:14 PM', lat: 17.4126, lng: 78.4071 },
+      { id: 'stop-19-3', busId: 'bus-19', stopOrder: 3, stopName: 'Apollo Hospital Gate', pickupTime: '07:55 AM', dropTime: '04:00 PM', lat: 17.4170, lng: 78.4119 },
+      { id: 'stop-19-4', busId: 'bus-19', stopOrder: 4, stopName: 'Campus Square School Gate', pickupTime: '08:10 AM', dropTime: '03:45 PM', lat: 17.4342, lng: 78.4041 }
+    ]
+  }
+];
+
+export function generateInitialBusAssignments(
+  students: Student[],
+  routes: BusRoute[]
+): StudentBusAssignment[] {
+  const now = new Date().toISOString();
+  return students.map((stu, idx) => {
+    const usesBus = stu.usesBus !== false;
+    if (stu.id === 'stu-05a-01' || stu.id === 'stu-08b-03') {
+      return {
+        id: `assign-${stu.id}`,
+        studentId: stu.id,
+        busId: 'bus-14',
+        stopId: 'stop-14-3',
+        usesBus: true,
+        updatedBy: 'user-admin-01',
+        updatedAt: now
+      };
+    }
+
+    const route = routes[idx % routes.length];
+    const boardingStops = route.stops.slice(0, Math.max(1, route.stops.length - 1));
+    const stop = boardingStops[idx % boardingStops.length];
+
+    return {
+      id: `assign-${stu.id}`,
+      studentId: stu.id,
+      busId: usesBus ? route.id : null,
+      stopId: usesBus ? stop.id : null,
+      usesBus,
+      optedOutAt: usesBus ? undefined : now,
+      optOutReason: usesBus ? undefined : 'Parent opted out at admission',
+      updatedBy: 'user-admin-01',
+      updatedAt: now
+    };
+  });
+}
+
+export function generateInitialBusTripsAndAttendance(
+  students: Student[],
+  assignments: StudentBusAssignment[]
+): { trips: BusTrip[]; attendance: BusAttendanceRecord[] } {
+  const today = new Date().toISOString().split('T')[0];
+  const nowIso = new Date().toISOString();
+
+  const trips: BusTrip[] = [
+    {
+      id: `trip-bus14-am-${today}`,
+      busId: 'bus-14',
+      tripDate: today,
+      shift: 'morning',
+      status: 'completed',
+      startedBy: 'user-bus-01',
+      startedAt: `${today}T07:18:00.000Z`,
+      endedAt: `${today}T08:12:00.000Z`,
+      lastLat: 17.4342,
+      lastLng: 78.4041,
+      lastSpeedKmh: 0,
+      lastPingAt: `${today}T08:12:00.000Z`
+    },
+    {
+      id: `trip-bus14-pm-${today}`,
+      busId: 'bus-14',
+      tripDate: today,
+      shift: 'evening',
+      status: 'in_progress',
+      startedBy: 'user-bus-01',
+      startedAt: `${today}T15:46:00.000Z`,
+      lastLat: 17.4316,
+      lastLng: 78.4074,
+      lastSpeedKmh: 28,
+      lastHeading: 145,
+      lastPingAt: nowIso
+    },
+    {
+      id: `trip-bus07-pm-${today}`,
+      busId: 'bus-07',
+      tripDate: today,
+      shift: 'evening',
+      status: 'in_progress',
+      startedBy: 'user-admin-01',
+      startedAt: `${today}T15:50:00.000Z`,
+      lastLat: 17.4201,
+      lastLng: 78.4268,
+      lastSpeedKmh: 24,
+      lastHeading: 112,
+      lastPingAt: nowIso
+    }
+  ];
+
+  const attendance: BusAttendanceRecord[] = [];
+  const bus14Riders = assignments
+    .filter(a => a.busId === 'bus-14' && a.usesBus)
+    .slice(0, 14);
+
+  const studentById = new Map(students.map(s => [s.id, s]));
+
+  bus14Riders.forEach((assign, idx) => {
+    const stu = studentById.get(assign.studentId);
+    if (!stu) return;
+
+    const amStatus = idx === 3 ? 'absent' : 'dropped';
+    attendance.push({
+      id: `batt-am-${stu.id}`,
+      tripId: trips[0].id,
+      studentId: stu.id,
+      busId: 'bus-14',
+      attDate: today,
+      shift: 'morning',
+      status: amStatus,
+      markedBy: 'user-bus-01',
+      markedByName: 'Venkatesh Goud',
+      markedAt: `${today}T08:10:00.000Z`,
+      note: amStatus === 'absent' ? 'Not at morning stop' : 'Picked up & reached campus'
+    });
+
+    const pmStatus =
+      idx === 2
+        ? 'left_early'
+        : idx === 3
+        ? 'absent'
+        : idx < 8
+        ? 'boarded'
+        : 'pending';
+
+    attendance.push({
+      id: `batt-pm-${stu.id}`,
+      tripId: trips[1].id,
+      studentId: stu.id,
+      busId: 'bus-14',
+      attDate: today,
+      shift: 'evening',
+      status: pmStatus,
+      markedBy: pmStatus === 'left_early' ? 'user-teacher-01' : 'user-bus-01',
+      markedByName: pmStatus === 'left_early' ? 'Rajesh Kulkarni (Class Teacher)' : 'Venkatesh Goud',
+      markedAt: nowIso,
+      note: pmStatus === 'left_early' ? 'Picked up early by guardian at 1:15 PM' : undefined
+    });
+  });
+
+  return { trips, attendance };
+}

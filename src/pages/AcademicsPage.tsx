@@ -157,33 +157,60 @@ export const AcademicsPage: React.FC = () => {
 
   return (
     <div className="space-y-6 text-left">
-      {/* Halden Graphite Header */}
-      <div className="halden-graphite-panel p-6 rounded-2xl flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-[#163829] text-white">
-              {isFamilyView ? `${activeStudent.className}-${activeStudent.sectionName} Desk` : 'Academics & Action Desk'}
-            </span>
-            <span className="text-xs text-white/80 font-medium">
-              {isFamilyView ? activeStudent.fullName : currentUser.departmentName}
-            </span>
+      {/* Unboxed Architectural Title Row + Underline Tab Bar */}
+      <div className="space-y-4">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="px-2.5 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider bg-[#163829] text-[#F1ECE3]">
+                {isFamilyView ? `${activeStudent.className}-${activeStudent.sectionName}` : 'Classwork & Grades'}
+              </span>
+              <span className="text-xs text-[#58635D] font-medium">
+                {isFamilyView ? activeStudent.fullName : currentUser.departmentName}
+              </span>
+            </div>
+            <h1 className="text-2xl font-bold text-[#111915] tracking-tight">
+              Homework, Exams &amp; Marks
+            </h1>
+            <p className="text-xs sm:text-sm text-[#58635D]">
+              {isFamilyView
+                ? 'Track daily assignments, exam dates, teacher notes, and published term scores.'
+                : 'Assign homework, record exam marks, share parent notes, and check students needing extra help.'}
+            </p>
           </div>
-          <h1 className="text-2xl font-extrabold text-[#FFFFFF] mt-1.5 tracking-tight">
-            Homework, Marks, Remarks & Action Needed
-          </h1>
-          <p className="text-xs text-white/75 mt-1">
-            {isFamilyView
-              ? 'Daily assignments, upcoming exam timetables, teacher remarks, and published term scores.'
-              : 'Post section homework, report student remarks to parents, enter subject marks, and review flagged students.'}
-          </p>
+
+          {currentUser.role === 'teacher' && (
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setIsRemModalOpen(true)}
+                className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-[#111915] hover:bg-[#F1ECE3] border border-[#E5E7E4] transition-colors flex items-center gap-1.5 cursor-pointer btn-tactile"
+              >
+                <PlusCircle className="w-3.5 h-3.5 text-[#163829]" />
+                <span>Add Remark</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setHwSection(selectedTeacherSection);
+                  setIsHwModalOpen(true);
+                }}
+                className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#163829] text-white hover:bg-[#214E3A] transition-colors flex items-center gap-1.5 cursor-pointer btn-tactile"
+              >
+                <PlusCircle className="w-3.5 h-3.5 text-[#F1ECE3]" />
+                <span>Post Homework</span>
+              </button>
+            </div>
+          )}
         </div>
 
-        <div className="flex flex-wrap items-center bg-black/35 rounded-xl p-1 border border-white/15">
+        {/* Full-Width 1px Underline Tab Strip */}
+        <div className="border-b border-[#E5E7E4] flex items-center gap-6 overflow-x-auto">
           {[
             { id: 'homework', label: `Homework (${scopedHomework.length})` },
-            { id: 'exams', label: `Exams & Marks` },
-            { id: 'remarks', label: `Remarks (${scopedRemarks.length})` },
-            { id: 'action-needed', label: `Action Needed (${actionNeededList.length})`, show: isStaff }
+            { id: 'exams', label: 'Exams & Marks' },
+            { id: 'remarks', label: `Teacher Remarks (${scopedRemarks.length})` },
+            { id: 'action-needed', label: `Students Needing Help (${actionNeededList.length})`, show: isStaff }
           ]
             .filter(t => t.show !== false)
             .map(tab => {
@@ -191,78 +218,59 @@ export const AcademicsPage: React.FC = () => {
               return (
                 <button
                   key={tab.id}
+                  type="button"
                   onClick={() => setActiveTab(tab.id as any)}
-                  className={`relative px-3.5 py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
-                    active ? 'text-white' : 'text-white/80 hover:text-white'
+                  className={`relative pb-3 text-xs sm:text-[13px] whitespace-nowrap transition-colors cursor-pointer ${
+                    active
+                      ? 'font-bold text-[#12291F]'
+                      : 'font-medium text-[#58635D] hover:text-[#111915]'
                   }`}
                 >
+                  {tab.label}
                   {active && (
-                    <motion.span
-                      layoutId="academicsTabPill"
-                      transition={{ type: 'spring', stiffness: 360, damping: 30 }}
-                      className="absolute inset-0 rounded-lg bg-[#163829]"
-                    />
+                    <span className="absolute inset-x-0 bottom-0 h-0.5 bg-[#163829] rounded-full" />
                   )}
-                  <span className="relative z-10">{tab.label}</span>
                 </button>
               );
             })}
         </div>
       </div>
 
-      {/* TEACHER MULTI-CLASS & MAIN CLASS SELECTOR BAR */}
+      {/* Teacher Section Selector Strip */}
       {currentUser.role === 'teacher' && currentUser.assignedSections && (
-        <div className="halden-surface p-4 rounded-2xl flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-white border border-[#E5E7E4] px-4 py-3 rounded-2xl">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-extrabold text-[#58635D] uppercase tracking-wider mr-1">Teaching Classes:</span>
+            <span className="text-xs font-semibold text-[#58635D] mr-1">Viewing Class:</span>
             {currentUser.assignedSections.map(sec => {
               const isMain = sec === currentUser.classTeacherSection;
               const isSelected = sec === selectedTeacherSection;
               return (
                 <button
                   key={sec}
+                  type="button"
                   onClick={() => setSelectedTeacherSection(sec)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors border ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors border ${
                     isSelected
                       ? 'bg-[#163829] text-white border-[#163829]'
-                      : 'bg-[#F5F6F4]/60 text-[#12291F] border-[#E5E7E4] hover:bg-[#F5F6F4]'
+                      : 'bg-[#F5F6F4] text-[#111915] border-[#E5E7E4] hover:bg-[#F1ECE3] hover:border-[#DCD2C0]'
                   }`}
                 >
-                  {isMain && <Star className="w-3.5 h-3.5 fill-current" />}
+                  {isMain && <Star className="w-3 h-3 fill-current text-[#E6DEC8]" />}
                   <span>{sec}</span>
-                  {isMain && <span className="text-[10px] opacity-85">(Class Teacher)</span>}
+                  {isMain && <span className="text-[10px] opacity-85">(Main)</span>}
                 </button>
               );
             })}
           </div>
-
-          <div className="flex items-center gap-2">
-            <motion.button
-              whileTap={{ scale: 0.96 }}
-              onClick={() => {
-                setHwSection(selectedTeacherSection);
-                setIsHwModalOpen(true);
-              }}
-              className="px-3.5 py-2 rounded-xl text-xs font-bold bg-[#12291F] text-white hover:bg-[#163829] transition-colors flex items-center gap-1.5 cursor-pointer"
-            >
-              <PlusCircle className="w-3.5 h-3.5" />
-              <span>Post Homework</span>
-            </motion.button>
-            <motion.button
-              whileTap={{ scale: 0.96 }}
-              onClick={() => setIsRemModalOpen(true)}
-              className="px-3.5 py-2 rounded-xl text-xs font-bold bg-[#F5F6F4] text-[#12291F] hover:bg-[#163829] hover:text-white border border-[#E5E7E4] transition-colors flex items-center gap-1.5 cursor-pointer"
-            >
-              <PlusCircle className="w-3.5 h-3.5" />
-              <span>Add Remark</span>
-            </motion.button>
-          </div>
+          <span className="text-xs text-[#58635D] tabular-nums">
+            {teacherSectionStudents.length} students in {selectedTeacherSection}
+          </span>
         </div>
       )}
 
       {markSavedToast && (
-        <div className="p-3.5 rounded-xl bg-[#163829]/10 border border-[#163829]/30 text-[#12291F] text-xs font-bold flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 text-[#163829]" />
+        <div className="p-3.5 rounded-xl bg-[#F1ECE3] border border-[#DCD2C0] text-[#12291F] text-xs font-semibold flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 text-[#163829] shrink-0" />
           <span>{markSavedToast}</span>
         </div>
       )}
@@ -272,88 +280,86 @@ export const AcademicsPage: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {scopedHomework.length === 0 ? (
             <div className="halden-surface p-10 rounded-2xl text-center text-[#58635D] text-sm md:col-span-2">
-              No active homework assigned for this section yet.
+              No homework has been posted for this section yet.
             </div>
           ) : (
-            scopedHomework.map((hw, idx) => {
+            scopedHomework.map(hw => {
               const isDone = isFamilyView && hw.completedByIds.includes(activeStudent.id);
               return (
-                <motion.div
+                <div
                   key={hw.id}
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: idx * 0.04, duration: 0.22 }}
-                  whileHover={{ y: -2 }}
                   className={`halden-card p-5 rounded-2xl flex flex-col justify-between ${
-                    isDone ? 'bg-[#F5F6F4]/45' : ''
+                    isDone ? 'bg-[#F5F6F4]/70' : ''
                   }`}
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-[#12291F] text-white">
+                      <span className="px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-[#F1ECE3] border border-[#DCD2C0] text-[#12291F]">
                         {hw.subject}
                       </span>
-                      <span className="text-[11px] font-bold text-[#163829] bg-[#163829]/10 px-2.5 py-0.5 rounded-full flex items-center gap-1 tabular-nums">
-                        <Clock className="w-3 h-3" />
+                      <span className="text-xs font-medium text-[#58635D] flex items-center gap-1 tabular-nums">
+                        <Clock className="w-3.5 h-3.5 text-[#163829]" />
                         Due {hw.dueDate}
                       </span>
                     </div>
-                    <h3 className={`text-sm font-extrabold mt-3 ${isDone ? 'line-through text-[#58635D]' : 'text-[#12291F]'}`}>
+                    <h3 className={`text-sm font-bold mt-3 ${isDone ? 'line-through text-[#58635D]' : 'text-[#111915]'}`}>
                       {hw.title}
                     </h3>
                     <p className="text-xs text-[#58635D] mt-1.5 leading-relaxed">{hw.description}</p>
                   </div>
 
-                  <div className="mt-4 pt-3 border-t border-[#E5E7E4] flex items-center justify-between">
-                    <span className="text-[11px] text-[#58635D] font-medium">
-                      Assigned by <strong className="text-[#12291F]">{hw.teacherName}</strong> • {hw.sectionKey}
+                  <div className="mt-4 pt-3 border-t border-[#E5E7E4] flex items-center justify-between gap-2">
+                    <span className="text-xs text-[#58635D]">
+                      By <strong className="text-[#111915]">{hw.teacherName}</strong> • {hw.sectionKey}
                     </span>
 
                     {isFamilyView && (
-                      <motion.button
-                        whileTap={{ scale: 0.96 }}
+                      <button
+                        type="button"
                         onClick={() => toggleHomeworkCompletion(hw.id, activeStudent.id)}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors btn-tactile ${
                           isDone
-                            ? 'bg-emerald-700 text-white'
-                            : 'bg-[#F5F6F4] text-[#12291F] hover:bg-[#163829] hover:text-white'
+                            ? 'bg-[#DCFCE7] text-[#163829] border border-[#BBF7D0]'
+                            : 'bg-[#F5F6F4] text-[#111915] border border-[#E5E7E4] hover:bg-[#163829] hover:text-white'
                         }`}
                       >
                         {isDone ? <CheckCircle2 className="w-3.5 h-3.5" /> : <Circle className="w-3.5 h-3.5" />}
                         <span>{isDone ? 'Completed' : 'Mark Done'}</span>
-                      </motion.button>
+                      </button>
                     )}
                   </div>
-                </motion.div>
+                </div>
               );
             })
           )}
         </div>
       )}
 
-      {/* TAB 2: EXAMS & MARKS + CLASS TEACHER CONSOLIDATED VIEW */}
+      {/* TAB 2: EXAMS & MARKS */}
       {activeTab === 'exams' && (
         <div className="space-y-6">
-          {/* Teacher Marks Entry Form */}
+          {/* Teacher Quick Mark Entry */}
           {canEditAcademics && (
-            <div className="halden-surface p-6 rounded-2xl space-y-4">
-              <div className="border-b border-[#E5E7E4] pb-3 flex items-center justify-between">
+            <div className="halden-surface p-5 sm:p-6 rounded-2xl space-y-4">
+              <div className="border-b border-[#E5E7E4] pb-3 flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h2 className="text-base font-extrabold text-[#12291F]">Subject Marks Entry Panel</h2>
-                  <p className="text-xs text-[#58635D]">Enter or update Term 1 marks for students in {selectedTeacherSection}</p>
+                  <h2 className="text-sm font-bold text-[#111915]">Enter Exam Marks</h2>
+                  <p className="text-xs text-[#58635D]">
+                    Select a student and subject in {selectedTeacherSection} to update Term 1 scores (out of 100).
+                  </p>
                 </div>
-                <span className="text-[11px] font-bold bg-[#F5F6F4] text-[#12291F] px-2.5 py-1 rounded-full">
-                  Max Marks: 100
+                <span className="text-xs font-semibold bg-[#F1ECE3] border border-[#DCD2C0] text-[#6E5A44] px-2.5 py-1 rounded-md">
+                  Out of 100 marks
                 </span>
               </div>
 
               <form onSubmit={handleSaveMark} className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end text-xs">
                 <div>
-                  <label className="block font-bold text-[#12291F] mb-1">Student</label>
+                  <label className="block font-semibold text-[#111915] mb-1.5">1. Student</label>
                   <select
                     value={markStudentId}
                     onChange={(e) => setMarkStudentId(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-white border border-[#E5E7E4] font-semibold"
+                    className="w-full h-10 px-3 rounded-xl bg-white border border-[#D1D5DB] font-medium text-[#111915]"
                   >
                     {(teacherSectionStudents.length ? teacherSectionStudents : scopedStudents.slice(0, 20)).map(s => (
                       <option key={s.id} value={s.id}>{s.fullName} (Roll #{s.rollNo})</option>
@@ -361,11 +367,11 @@ export const AcademicsPage: React.FC = () => {
                   </select>
                 </div>
                 <div>
-                  <label className="block font-bold text-[#12291F] mb-1">Subject</label>
+                  <label className="block font-semibold text-[#111915] mb-1.5">2. Subject</label>
                   <select
                     value={markSubject}
                     onChange={(e) => setMarkSubject(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-white border border-[#E5E7E4] font-semibold"
+                    className="w-full h-10 px-3 rounded-xl bg-white border border-[#D1D5DB] font-medium text-[#111915]"
                   >
                     <option value="Mathematics">Mathematics</option>
                     <option value="Science">Science</option>
@@ -374,52 +380,51 @@ export const AcademicsPage: React.FC = () => {
                   </select>
                 </div>
                 <div>
-                  <label className="block font-bold text-[#12291F] mb-1">Score (0–100)</label>
+                  <label className="block font-semibold text-[#111915] mb-1.5">3. Score (0–100)</label>
                   <input
                     type="number"
                     min={0}
                     max={100}
                     value={markScore}
                     onChange={(e) => setMarkScore(Number(e.target.value))}
-                    className="w-full px-3 py-2 rounded-xl bg-white border border-[#E5E7E4] font-bold tabular-nums"
+                    className="w-full h-10 px-3 rounded-xl bg-white border border-[#D1D5DB] font-bold tabular-nums text-[#111915]"
                   />
                 </div>
-                <motion.button
-                  whileTap={{ scale: 0.96 }}
+                <button
                   type="submit"
-                  className="py-2.5 px-4 rounded-xl bg-[#163829] hover:bg-[#12291F] text-white font-bold cursor-pointer"
+                  className="h-10 px-4 rounded-xl bg-[#163829] hover:bg-[#214E3A] text-white font-semibold cursor-pointer btn-tactile"
                 >
                   Save Mark
-                </motion.button>
+                </button>
               </form>
             </div>
           )}
 
           {/* Class Teacher Consolidated Marks Table */}
           {canEditAcademics && (
-            <div className="halden-surface p-6 rounded-2xl space-y-4">
+            <div className="halden-surface p-5 sm:p-6 rounded-2xl space-y-4">
               <div className="flex items-center justify-between border-b border-[#E5E7E4] pb-3">
                 <div>
-                  <h2 className="text-base font-extrabold text-[#12291F]">
-                    Class Teacher Consolidated Marksheet ({currentUser.classTeacherSection || selectedTeacherSection})
+                  <h2 className="text-sm font-bold text-[#111915]">
+                    Class Marksheet ({currentUser.classTeacherSection || selectedTeacherSection})
                   </h2>
-                  <p className="text-xs text-[#58635D]">View all subject marks across students in your main class</p>
+                  <p className="text-xs text-[#58635D]">Subject scores across your section — scores below 35 are highlighted.</p>
                 </div>
                 <Award className="w-4 h-4 text-[#163829]" />
               </div>
 
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-[#F5F6F4]/60 text-[#58635D] uppercase text-[11px] font-bold border-b border-[#E5E7E4]">
+                  <thead className="text-[#58635D] text-xs font-semibold border-b border-[#E5E7E4]">
                     <tr>
-                      <th className="py-3 px-4">Student</th>
-                      <th className="py-3 px-4 text-right">Mathematics</th>
-                      <th className="py-3 px-4 text-right">Science</th>
-                      <th className="py-3 px-4 text-right">English</th>
-                      <th className="py-3 px-4 text-right">Standing</th>
+                      <th className="py-3 px-3">Student</th>
+                      <th className="py-3 px-3 text-right">Mathematics</th>
+                      <th className="py-3 px-3 text-right">Science</th>
+                      <th className="py-3 px-3 text-right">English</th>
+                      <th className="py-3 px-3 text-right">Status</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E5E7E4]/50">
+                  <tbody className="divide-y divide-[#ECEEEB]">
                     {(teacherSectionStudents.length ? teacherSectionStudents : scopedStudents).slice(0, 15).map(stu => {
                       const math = marks.find(m => m.studentId === stu.id && m.subject === 'Mathematics');
                       const sci = marks.find(m => m.studentId === stu.id && m.subject === 'Science');
@@ -427,25 +432,36 @@ export const AcademicsPage: React.FC = () => {
                       const anyLow = [math, sci, eng].some(m => m && m.score < 35);
 
                       return (
-                        <tr key={stu.id} className="hover:bg-[#F5F6F4]/40">
-                          <td className="py-3 px-4 font-bold text-[#12291F]">
-                            {stu.fullName} <span className="text-[#58635D] font-normal">(#{stu.rollNo})</span>
+                        <tr key={stu.id} className="hover:bg-[#F5F6F4]/60">
+                          <td className="py-3.5 px-3 font-semibold text-[#111915]">
+                            {stu.fullName}{' '}
+                            <span className="text-[#58635D] font-normal tabular-nums">#{stu.rollNo}</span>
                           </td>
-                          <td className={`py-3 px-4 text-right font-bold tabular-nums ${math && math.score < 35 ? 'text-rose-700' : 'text-[#12291F]'}`}>
-                            {math ? `${math.score}/100` : '—'}
-                          </td>
-                          <td className={`py-3 px-4 text-right font-bold tabular-nums ${sci && sci.score < 35 ? 'text-rose-700' : 'text-[#12291F]'}`}>
-                            {sci ? `${sci.score}/100` : '—'}
-                          </td>
-                          <td className={`py-3 px-4 text-right font-bold tabular-nums ${eng && eng.score < 35 ? 'text-rose-700' : 'text-[#12291F]'}`}>
-                            {eng ? `${eng.score}/100` : '—'}
-                          </td>
-                          <td className="py-3 px-4 text-right">
-                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                              anyLow ? 'bg-rose-700 text-white' : 'bg-[#F5F6F4] text-[#12291F]'
-                            }`}>
-                              {anyLow ? 'Needs Action' : 'Normal'}
-                            </span>
+                          {[math, sci, eng].map((mk, idx) => (
+                            <td
+                              key={idx}
+                              className={`py-3.5 px-3 text-right font-semibold tabular-nums ${
+                                mk && mk.score < 35 ? 'text-[#9F1239]' : 'text-[#111915]'
+                              }`}
+                            >
+                              {mk ? (
+                                <>
+                                  <span>{mk.score}</span>
+                                  <span className="text-[#58635D] font-normal"> /100</span>
+                                </>
+                              ) : (
+                                <span className="text-[#58635D]">—</span>
+                              )}
+                            </td>
+                          ))}
+                          <td className="py-3.5 px-3 text-right">
+                            {anyLow ? (
+                              <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[#FFEDEA] text-[#831C1E]">
+                                Needs Support
+                              </span>
+                            ) : (
+                              <span className="text-xs text-[#58635D]">On Track</span>
+                            )}
                           </td>
                         </tr>
                       );
@@ -457,67 +473,67 @@ export const AcademicsPage: React.FC = () => {
           )}
 
           {/* Exam Timetable */}
-          <div className="halden-surface p-6 rounded-2xl space-y-4">
-            <div className="flex items-center gap-2 border-b border-[#E5E7E4] pb-3">
-              <div className="p-2 rounded-xl bg-[#12291F] text-white">
-                <Calendar className="w-4 h-4" />
+          <div className="halden-surface p-5 sm:p-6 rounded-2xl space-y-4">
+            <div className="flex items-center justify-between border-b border-[#E5E7E4] pb-3">
+              <div className="flex items-center gap-2.5">
+                <Calendar className="w-4 h-4 text-[#163829]" />
+                <div>
+                  <h2 className="text-sm font-bold text-[#111915]">Upcoming Exam Timetable</h2>
+                  <p className="text-xs text-[#58635D]">Dates, timings, exam rooms &amp; syllabus covered</p>
+                </div>
               </div>
-              <div>
-                <h2 className="text-base font-extrabold text-[#12291F]">Upcoming Examination Timetable</h2>
-                <p className="text-xs text-[#58635D]">Confirmed dates, timings, exam rooms & syllabus</p>
-              </div>
+              <span className="text-xs text-[#58635D] tabular-nums">{scopedExams.length} scheduled</span>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {scopedExams.map((ex, idx) => (
-                <motion.div
+              {scopedExams.map(ex => (
+                <div
                   key={ex.id}
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: idx * 0.04 }}
-                  className="p-4 rounded-xl bg-[#F5F6F4]/60 border border-[#E5E7E4] space-y-2"
+                  className="p-4 rounded-xl bg-[#F5F6F4] border border-[#E5E7E4] space-y-2 flex flex-col justify-between"
                 >
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-white bg-[#163829] px-2 py-0.5 rounded-md">
-                      {ex.className} • {ex.subject}
-                    </span>
-                    <span className="text-xs font-bold text-[#12291F] tabular-nums">{ex.examDate}</span>
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-semibold text-[#12291F] bg-[#F1ECE3] border border-[#DCD2C0] px-2 py-0.5 rounded-md">
+                        {ex.className} • {ex.subject}
+                      </span>
+                      <span className="text-xs font-semibold text-[#111915] tabular-nums">{ex.examDate}</span>
+                    </div>
+                    <h3 className="text-xs font-bold text-[#111915]">{ex.examTitle}</h3>
+                    <p className="text-xs text-[#58635D] leading-relaxed">{ex.syllabus}</p>
                   </div>
-                  <h3 className="text-xs font-extrabold text-[#12291F]">{ex.examTitle}</h3>
-                  <p className="text-[11px] text-[#58635D] leading-relaxed">{ex.syllabus}</p>
-                  <div className="pt-2 border-t border-[#E5E7E4] flex items-center justify-between text-[11px] text-[#58635D]">
+                  <div className="pt-2 border-t border-[#E5E7E4] flex items-center justify-between text-xs text-[#58635D] tabular-nums">
                     <span>{ex.startTime}</span>
-                    <span className="flex items-center gap-1 font-bold text-[#12291F]">
-                      <MapPin className="w-3 h-3 text-[#163829]" />
+                    <span className="flex items-center gap-1 font-semibold text-[#111915]">
+                      <MapPin className="w-3.5 h-3.5 text-[#163829]" />
                       {ex.roomNo}
                     </span>
                   </div>
-                </motion.div>
+                </div>
               ))}
             </div>
           </div>
 
           {/* Family Published Marks */}
           {isFamilyView && scopedMarks.length > 0 && (
-            <div className="halden-surface p-6 rounded-2xl space-y-4">
+            <div className="halden-surface p-5 sm:p-6 rounded-2xl space-y-4">
               <div className="flex items-center gap-2 border-b border-[#E5E7E4] pb-3">
                 <Award className="w-4 h-4 text-[#163829]" />
-                <h2 className="text-base font-extrabold text-[#12291F]">Published Term Scores</h2>
+                <h2 className="text-sm font-bold text-[#111915]">Published Term Scores</h2>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 {scopedMarks.map(mk => {
                   const pct = Math.round((mk.score / mk.maxMarks) * 100);
                   return (
-                    <div key={mk.id} className="p-4 rounded-xl bg-[#F5F6F4]/60 border border-[#E5E7E4] flex items-center justify-between">
+                    <div key={mk.id} className="p-4 rounded-xl bg-[#F5F6F4] border border-[#E5E7E4] flex items-center justify-between">
                       <div>
-                        <span className="text-[11px] font-bold text-[#58635D] block">{mk.examTitle}</span>
-                        <span className="text-sm font-extrabold text-[#12291F] block">{mk.subject}</span>
+                        <span className="text-xs text-[#58635D] block">{mk.examTitle}</span>
+                        <span className="text-sm font-bold text-[#111915] block">{mk.subject}</span>
                       </div>
-                      <div className="text-right">
-                        <span className={`text-xl font-extrabold tabular-nums ${pct < 35 ? 'text-rose-700' : 'text-[#163829]'}`}>
-                          {mk.score}/{mk.maxMarks}
+                      <div className="text-right tabular-nums">
+                        <span className={`text-lg font-bold ${pct < 35 ? 'text-[#831C1E]' : 'text-[#163829]'}`}>
+                          {mk.score}<span className="text-xs text-[#58635D] font-normal"> /{mk.maxMarks}</span>
                         </span>
-                        <span className="block text-[11px] font-bold text-[#58635D] tabular-nums">{pct}%</span>
+                        <span className="block text-xs font-medium text-[#58635D]">{pct}%</span>
                       </div>
                     </div>
                   );
@@ -533,125 +549,134 @@ export const AcademicsPage: React.FC = () => {
         <div className="space-y-4">
           {canEditAcademics && (
             <div className="flex justify-end">
-              <motion.button
-                whileTap={{ scale: 0.96 }}
+              <button
+                type="button"
                 onClick={() => setIsRemModalOpen(true)}
-                className="px-4 py-2 rounded-xl text-xs font-bold bg-[#163829] text-white flex items-center gap-2 cursor-pointer"
+                className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#163829] hover:bg-[#214E3A] text-white flex items-center gap-2 cursor-pointer btn-tactile"
               >
-                <PlusCircle className="w-4 h-4" />
-                <span>Add Student Remark (Notifies Parent)</span>
-              </motion.button>
+                <PlusCircle className="w-4 h-4 text-[#F1ECE3]" />
+                <span>Write Note to Parent</span>
+              </button>
             </div>
           )}
 
           {scopedRemarks.length === 0 ? (
             <div className="halden-surface p-10 rounded-2xl text-center text-[#58635D] text-sm">
-              No remarks recorded yet.
+              No teacher remarks recorded yet.
             </div>
           ) : (
-            scopedRemarks.map((rem, idx) => (
-              <motion.div
+            scopedRemarks.map(rem => (
+              <div
                 key={rem.id}
-                initial={{ opacity: 0, x: -6 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: idx * 0.04 }}
                 className={`p-5 rounded-2xl border ${
                   rem.severity === 'serious' || rem.severity === 'negative'
-                    ? 'bg-rose-50 border-rose-200'
-                    : 'bg-[#FFFFFF] border-[#E5E7E4]'
+                    ? 'bg-[#FFF5F5] border-rose-200'
+                    : 'bg-white border-[#E5E7E4]'
                 }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${
-                      rem.severity === 'positive' ? 'bg-emerald-700 text-white' :
-                      rem.severity === 'serious' || rem.severity === 'negative' ? 'bg-rose-700 text-white' : 'bg-[#12291F] text-white'
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className={`px-2.5 py-0.5 rounded-md text-[11px] font-semibold capitalize ${
+                      rem.severity === 'positive'
+                        ? 'bg-[#DCFCE7] text-[#163829]'
+                        : rem.severity === 'serious' || rem.severity === 'negative'
+                        ? 'bg-[#FFEDEA] text-[#831C1E]'
+                        : 'bg-[#F1ECE3] text-[#6E5A44]'
                     }`}>
                       {rem.severity}
                     </span>
-                    <span className="text-xs font-extrabold text-[#12291F]">{rem.subject}</span>
+                    <span className="text-xs font-bold text-[#111915]">{rem.subject}</span>
                     <span className="text-xs text-[#58635D]">• {rem.studentName} ({rem.sectionKey})</span>
                   </div>
-                  <span className="text-[11px] text-[#58635D] tabular-nums">
+                  <span className="text-xs text-[#58635D] tabular-nums">
                     {new Date(rem.createdAt).toLocaleDateString('en-IN', { month: 'short', day: 'numeric', year: 'numeric' })}
                   </span>
                 </div>
-                <p className="text-xs font-medium mt-2.5 leading-relaxed text-[#12291F]">{rem.note}</p>
-                <div className="mt-2.5 text-[11px] text-[#58635D] flex items-center justify-between">
-                  <span>Recorded by: <strong className="text-[#12291F]">{rem.authorName}</strong></span>
-                  <span className="text-[#163829] font-bold">Auto-reported to Parent Portal</span>
+                <p className="text-sm mt-2.5 leading-relaxed text-[#111915]">{rem.note}</p>
+                <div className="mt-3 pt-2.5 border-t border-[#ECEEEB] text-xs text-[#58635D] flex flex-wrap items-center justify-between gap-2">
+                  <span>By <strong className="text-[#111915]">{rem.authorName}</strong></span>
+                  <span className="text-[#163829] font-medium">Shared with Parent Portal</span>
                 </div>
-              </motion.div>
+              </div>
             ))
           )}
         </div>
       )}
 
-      {/* TAB 4: SLICE 4 DEDICATED IMMEDIATE ACTION NEEDED SECTION */}
+      {/* TAB 4: STUDENTS NEEDING HELP */}
       {activeTab === 'action-needed' && isStaff && (
         <div className="space-y-4">
-          <div className="halden-surface p-5 rounded-2xl flex flex-wrap items-center justify-between gap-3 border-l-4 border-l-rose-600">
+          <div className="halden-surface p-4 sm:p-5 rounded-2xl flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-base font-extrabold text-[#12291F] flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4 text-rose-600" />
-                <span>Students Requiring Immediate Attention ({actionNeededList.length})</span>
+              <h2 className="text-sm font-bold text-[#111915] flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 text-[#831C1E]" />
+                <span>Students Needing Extra Support ({actionNeededList.length})</span>
               </h2>
               <p className="text-xs text-[#58635D] mt-0.5">
-                Automatically flagged when score &lt;35%, score drop &ge;15%, 3+ negative disciplinary remarks, attendance &lt;75%, or overdue fee.
+                Listed automatically when marks fall below 35%, scores drop by 15+, attendance is under 75%, or fees are overdue.
               </p>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {actionNeededList.map(({ student: stu, reasons }) => (
-              <div key={stu.id} className="halden-card p-5 rounded-2xl space-y-3 border-l-4 border-l-rose-600">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <span className="text-[11px] font-bold text-[#58635D] tabular-nums">{stu.admissionNo} • {stu.className}-{stu.sectionName}</span>
-                    <h3 className="text-sm font-extrabold text-[#12291F]">{stu.fullName}</h3>
-                    <p className="text-xs text-[#58635D] mt-0.5">
-                      Parent: <strong className="text-[#12291F]">{stu.parentName}</strong> • {stu.parentPhone}
-                    </p>
+          {actionNeededList.length === 0 ? (
+            <div className="halden-surface p-10 rounded-2xl text-center text-sm text-[#58635D]">
+              No students are currently flagged in your classes.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {actionNeededList.map(({ student: stu, reasons }) => (
+                <div key={stu.id} className="halden-card p-5 rounded-2xl space-y-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <span className="text-xs text-[#58635D] tabular-nums">{stu.admissionNo} • {stu.className}-{stu.sectionName}</span>
+                      <h3 className="text-sm font-bold text-[#111915]">{stu.fullName}</h3>
+                      <p className="text-xs text-[#58635D] mt-0.5 tabular-nums">
+                        Parent: <strong className="text-[#111915]">{stu.parentName}</strong> • {stu.parentPhone}
+                      </p>
+                    </div>
+                    <a
+                      href={`tel:${stu.parentPhone}`}
+                      className="min-w-[36px] min-h-[36px] rounded-lg bg-[#F5F6F4] border border-[#E5E7E4] hover:bg-[#163829] hover:text-white text-[#111915] flex items-center justify-center transition-colors"
+                      title={`Call ${stu.parentName}`}
+                      aria-label={`Call ${stu.parentName}`}
+                    >
+                      <PhoneCall className="w-4 h-4" />
+                    </a>
                   </div>
-                  <a
-                    href={`tel:${stu.parentPhone}`}
-                    className="p-2 rounded-xl bg-[#F5F6F4] hover:bg-[#163829] hover:text-white text-[#12291F] transition-colors"
-                    title="Call Parent"
-                  >
-                    <PhoneCall className="w-4 h-4" />
-                  </a>
-                </div>
 
-                <div className="flex flex-wrap gap-1.5">
-                  {reasons.map(r => (
-                    <span key={r} className="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-rose-50 text-rose-800 border border-rose-200">
-                      {r}
-                    </span>
-                  ))}
-                </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {reasons.map(r => (
+                      <span key={r} className="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-[#FFEDEA] text-[#831C1E]">
+                        {r}
+                      </span>
+                    ))}
+                  </div>
 
-                <div className="pt-2 border-t border-[#E5E7E4] flex items-center justify-between gap-2">
-                  <button
-                    onClick={() => {
-                      setRemStudentId(stu.id);
-                      setRemSeverity('negative');
-                      setIsRemModalOpen(true);
-                    }}
-                    className="text-xs font-bold text-[#12291F] hover:text-[#163829] cursor-pointer"
-                  >
-                    + Log Disciplinary Note
-                  </button>
-                  <button
-                    onClick={() => handleQuickPrivateMention(stu.id, stu.fullName, reasons.join(', '))}
-                    className="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#163829] text-white hover:bg-[#12291F] flex items-center gap-1 cursor-pointer"
-                  >
-                    <Send className="w-3 h-3" />
-                    <span>Notify Parent</span>
-                  </button>
+                  <div className="pt-2.5 border-t border-[#ECEEEB] flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setRemStudentId(stu.id);
+                        setRemSeverity('negative');
+                        setIsRemModalOpen(true);
+                      }}
+                      className="text-xs font-semibold text-[#111915] hover:text-[#163829] cursor-pointer"
+                    >
+                      + Add Note
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleQuickPrivateMention(stu.id, stu.fullName, reasons.join(', '))}
+                      className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#163829] text-white hover:bg-[#214E3A] flex items-center gap-1.5 cursor-pointer btn-tactile"
+                    >
+                      <Send className="w-3 h-3" />
+                      <span>Notify Parent</span>
+                    </button>
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
@@ -662,36 +687,42 @@ export const AcademicsPage: React.FC = () => {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-[#12291F]/45 backdrop-blur-sm p-4"
+            transition={{ duration: 0.15 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[#12291F]/40 p-4"
             onClick={() => setIsHwModalOpen(false)}
           >
             <motion.div
-              initial={{ scale: 0.96, opacity: 0, y: 10 }}
-              animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.96, opacity: 0, y: 10 }}
-              transition={{ type: 'spring', stiffness: 360, damping: 28 }}
+              initial={{ scale: 0.98, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.98, opacity: 0 }}
+              transition={{ duration: 0.15 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-md bg-[#FFFFFF] p-6 rounded-2xl border border-[#E5E7E4] shadow-2xl space-y-4"
+              className="w-full max-w-md bg-white p-6 rounded-2xl border border-[#E5E7E4] shadow-2xl space-y-4"
             >
               <div className="flex items-center justify-between border-b border-[#E5E7E4] pb-3">
-                <h3 className="text-base font-extrabold text-[#12291F]">Post Daily Homework</h3>
-                <button onClick={() => setIsHwModalOpen(false)} className="p-1.5 rounded-lg bg-[#F5F6F4] cursor-pointer">
+                <h3 className="text-base font-bold text-[#111915]">Post Daily Homework</h3>
+                <button
+                  type="button"
+                  onClick={() => setIsHwModalOpen(false)}
+                  aria-label="Close homework dialog"
+                  className="p-1.5 rounded-lg bg-[#F5F6F4] text-[#58635D] hover:text-[#111915] cursor-pointer"
+                >
                   <X className="w-4 h-4" />
                 </button>
               </div>
               <form onSubmit={handlePostHomework} className="space-y-3 text-xs">
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block font-bold mb-1">Section</label>
-                    <select value={hwSection} onChange={(e) => setHwSection(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-white border border-[#E5E7E4] font-semibold">
+                    <label className="block font-semibold text-[#111915] mb-1.5">Section</label>
+                    <select value={hwSection} onChange={(e) => setHwSection(e.target.value)} className="w-full h-10 px-3 rounded-xl bg-white border border-[#D1D5DB] font-medium text-[#111915]">
                       {(currentUser.assignedSections || ['Class 5-A', 'Class 5-B', 'Class 6-A']).map(sec => (
                         <option key={sec} value={sec}>{sec}</option>
                       ))}
                     </select>
                   </div>
                   <div>
-                    <label className="block font-bold mb-1">Subject</label>
-                    <select value={hwSubject} onChange={(e) => setHwSubject(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-white border border-[#E5E7E4] font-semibold">
+                    <label className="block font-semibold text-[#111915] mb-1.5">Subject</label>
+                    <select value={hwSubject} onChange={(e) => setHwSubject(e.target.value)} className="w-full h-10 px-3 rounded-xl bg-white border border-[#D1D5DB] font-medium text-[#111915]">
                       <option value="Mathematics">Mathematics</option>
                       <option value="Science">Science</option>
                       <option value="English">English</option>
@@ -700,20 +731,20 @@ export const AcademicsPage: React.FC = () => {
                   </div>
                 </div>
                 <div>
-                  <label className="block font-bold mb-1">Homework Title</label>
-                  <input type="text" required value={hwTitle} onChange={(e) => setHwTitle(e.target.value)} placeholder="e.g. Exercise 7.2 Q1–Q10" className="w-full px-3 py-2 rounded-xl bg-white border border-[#E5E7E4]" />
+                  <label className="block font-semibold text-[#111915] mb-1.5">Homework Title</label>
+                  <input type="text" required value={hwTitle} onChange={(e) => setHwTitle(e.target.value)} placeholder="e.g. Exercise 7.2 Q1–Q10" className="w-full h-10 px-3 rounded-xl bg-white border border-[#D1D5DB] text-[#111915]" />
                 </div>
                 <div>
-                  <label className="block font-bold mb-1">Instructions</label>
-                  <textarea rows={3} required value={hwDesc} onChange={(e) => setHwDesc(e.target.value)} placeholder="Describe page numbers and submission notes..." className="w-full px-3 py-2 rounded-xl bg-white border border-[#E5E7E4] resize-none" />
+                  <label className="block font-semibold text-[#111915] mb-1.5">Instructions</label>
+                  <textarea rows={3} required value={hwDesc} onChange={(e) => setHwDesc(e.target.value)} placeholder="Describe page numbers and submission notes..." className="w-full p-3 rounded-xl bg-white border border-[#D1D5DB] text-[#111915] resize-none" />
                 </div>
                 <div>
-                  <label className="block font-bold mb-1">Due Date</label>
-                  <input type="date" required value={hwDue} onChange={(e) => setHwDue(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-white border border-[#E5E7E4]" />
+                  <label className="block font-semibold text-[#111915] mb-1.5">Due Date</label>
+                  <input type="date" required value={hwDue} onChange={(e) => setHwDue(e.target.value)} className="w-full h-10 px-3 rounded-xl bg-white border border-[#D1D5DB] text-[#111915]" />
                 </div>
-                <motion.button whileTap={{ scale: 0.96 }} type="submit" className="w-full py-2.5 rounded-xl bg-[#163829] text-white font-bold cursor-pointer">
-                  Publish Homework to Students & Parents
-                </motion.button>
+                <button type="submit" className="w-full h-10 rounded-xl bg-[#163829] hover:bg-[#214E3A] text-white font-semibold cursor-pointer btn-tactile">
+                  Publish Homework to Students &amp; Parents
+                </button>
               </form>
             </motion.div>
           </motion.div>
@@ -727,27 +758,33 @@ export const AcademicsPage: React.FC = () => {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-[#12291F]/45 backdrop-blur-sm p-4"
+            transition={{ duration: 0.15 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[#12291F]/40 p-4"
             onClick={() => setIsRemModalOpen(false)}
           >
             <motion.div
-              initial={{ scale: 0.96, opacity: 0, y: 10 }}
-              animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.96, opacity: 0, y: 10 }}
-              transition={{ type: 'spring', stiffness: 360, damping: 28 }}
+              initial={{ scale: 0.98, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.98, opacity: 0 }}
+              transition={{ duration: 0.15 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-md bg-[#FFFFFF] p-6 rounded-2xl border border-[#E5E7E4] shadow-2xl space-y-4"
+              className="w-full max-w-md bg-white p-6 rounded-2xl border border-[#E5E7E4] shadow-2xl space-y-4"
             >
               <div className="flex items-center justify-between border-b border-[#E5E7E4] pb-3">
-                <h3 className="text-base font-extrabold text-[#12291F]">Post Student Remark (Direct Parent Alert)</h3>
-                <button onClick={() => setIsRemModalOpen(false)} className="p-1.5 rounded-lg bg-[#F5F6F4] cursor-pointer">
+                <h3 className="text-base font-bold text-[#111915]">Write Note to Parent</h3>
+                <button
+                  type="button"
+                  onClick={() => setIsRemModalOpen(false)}
+                  aria-label="Close remark dialog"
+                  className="p-1.5 rounded-lg bg-[#F5F6F4] text-[#58635D] hover:text-[#111915] cursor-pointer"
+                >
                   <X className="w-4 h-4" />
                 </button>
               </div>
               <form onSubmit={handlePostRemark} className="space-y-3 text-xs">
                 <div>
-                  <label className="block font-bold mb-1">Student</label>
-                  <select value={remStudentId} onChange={(e) => setRemStudentId(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-white border border-[#E5E7E4] font-semibold">
+                  <label className="block font-semibold text-[#111915] mb-1.5">Student</label>
+                  <select value={remStudentId} onChange={(e) => setRemStudentId(e.target.value)} className="w-full h-10 px-3 rounded-xl bg-white border border-[#D1D5DB] font-medium text-[#111915]">
                     {scopedStudents.slice(0, 45).map(s => (
                       <option key={s.id} value={s.id}>{s.fullName} ({s.className}-{s.sectionName})</option>
                     ))}
@@ -755,26 +792,26 @@ export const AcademicsPage: React.FC = () => {
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block font-bold mb-1">Subject</label>
-                    <input type="text" required value={remSubject} onChange={(e) => setRemSubject(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-white border border-[#E5E7E4]" />
+                    <label className="block font-semibold text-[#111915] mb-1.5">Subject</label>
+                    <input type="text" required value={remSubject} onChange={(e) => setRemSubject(e.target.value)} className="w-full h-10 px-3 rounded-xl bg-white border border-[#D1D5DB] text-[#111915]" />
                   </div>
                   <div>
-                    <label className="block font-bold mb-1">Severity</label>
-                    <select value={remSeverity} onChange={(e) => setRemSeverity(e.target.value as any)} className="w-full px-3 py-2 rounded-xl bg-white border border-[#E5E7E4] font-semibold">
+                    <label className="block font-semibold text-[#111915] mb-1.5">Type</label>
+                    <select value={remSeverity} onChange={(e) => setRemSeverity(e.target.value as any)} className="w-full h-10 px-3 rounded-xl bg-white border border-[#D1D5DB] font-medium text-[#111915]">
                       <option value="positive">Positive</option>
-                      <option value="neutral">Neutral</option>
-                      <option value="negative">Negative</option>
-                      <option value="serious">Serious</option>
+                      <option value="neutral">General Note</option>
+                      <option value="negative">Needs Improvement</option>
+                      <option value="serious">Urgent Attention</option>
                     </select>
                   </div>
                 </div>
                 <div>
-                  <label className="block font-bold mb-1">Remark Note</label>
-                  <textarea rows={3} required value={remNote} onChange={(e) => setRemNote(e.target.value)} placeholder="Specific observation or achievement..." className="w-full px-3 py-2 rounded-xl bg-white border border-[#E5E7E4] resize-none" />
+                  <label className="block font-semibold text-[#111915] mb-1.5">Note</label>
+                  <textarea rows={3} required value={remNote} onChange={(e) => setRemNote(e.target.value)} placeholder="Write clear observation or feedback..." className="w-full p-3 rounded-xl bg-white border border-[#D1D5DB] text-[#111915] resize-none" />
                 </div>
-                <motion.button whileTap={{ scale: 0.96 }} type="submit" className="w-full py-2.5 rounded-xl bg-[#163829] text-white font-bold cursor-pointer">
-                  Save Remark & Notify Parent Immediately
-                </motion.button>
+                <button type="submit" className="w-full h-10 rounded-xl bg-[#163829] hover:bg-[#214E3A] text-white font-semibold cursor-pointer btn-tactile">
+                  Save &amp; Notify Parent
+                </button>
               </form>
             </motion.div>
           </motion.div>

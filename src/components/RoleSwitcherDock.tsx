@@ -11,7 +11,8 @@ import {
   HeartHandshake,
   Backpack,
   ChevronUp,
-  X
+  X,
+  Bus
 } from 'lucide-react';
 
 export const RoleSwitcherDock: React.FC = () => {
@@ -48,6 +49,12 @@ export const RoleSwitcherDock: React.FC = () => {
       label: 'Fee Dept',
       subLabel: 'Vikramaditya Patel',
       icon: <CreditCard className="w-3.5 h-3.5" />
+    },
+    {
+      role: 'bus_staff',
+      label: 'Bus Staff',
+      subLabel: 'Venkatesh (BUS-14)',
+      icon: <Bus className="w-3.5 h-3.5" />
     },
     {
       role: 'hod',

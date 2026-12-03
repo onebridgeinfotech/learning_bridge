@@ -2,18 +2,26 @@ import {
   CLASSES,
   DEMO_USERS,
   INITIAL_AUDIT_LOGS,
+  INITIAL_BUS_ROUTES,
+  INITIAL_FEE_STRUCTURES,
   INITIAL_NOTICE_RULES,
   INITIAL_PERMISSIONS,
   SECTIONS,
   generateFacultyMatrix,
+  generateInitialBusAssignments,
+  generateInitialBusTripsAndAttendance,
   generateInitialInvoicesAndPayments,
   generateSyntheticStudents
 } from '../lib/mockData';
 import {
   computeFeeAnalyticsSummary,
+  computeStudentFeeTotal,
+  getActiveBusRoster,
+  getBusShiftSummary,
   isNoticeVisibleForUser,
   isUserInStudentScope,
-  matchStudentFeeRecord
+  matchStudentFeeRecord,
+  reconcileInvoiceTransportToggle
 } from '../lib/domainLogic';
 import { Notice } from '../types';
 
@@ -204,10 +212,14 @@ runTest('7. Admin management notices & Direct Connect student targeting enforce 
   assertEqual(isNoticeVisibleForUser(DEMO_USERS.teacher, directNotice, students, facultyMatrix), false);
 });
 
-runTest('8. RBAC matrix enforces Student Portal read-only & Fee Dept finance segregation', () => {
+runTest('8. RBAC matrix enforces Student Portal read-only, Bus Staff minimal scope & Fee Dept segregation', () => {
   const studentRules = INITIAL_PERMISSIONS.filter(p => p.role === 'student');
   const allowedStudent = studentRules.filter(p => p.allowed).map(p => `${p.resource}:${p.action}`).sort();
-  assertArraysEqual(allowedStudent, ['invoices:view', 'notices:view', 'students:view'], 'Student read-only permissions');
+  assertArraysEqual(allowedStudent, ['bus:view', 'invoices:view', 'notices:view', 'students:view'], 'Student read-only permissions');
+
+  const busStaffRules = INITIAL_PERMISSIONS.filter(p => p.role === 'bus_staff');
+  const allowedBusStaff = busStaffRules.filter(p => p.allowed).map(p => `${p.resource}:${p.action}`).sort();
+  assertArraysEqual(allowedBusStaff, ['bus:view', 'bus_attendance:take', 'notices:view'], 'Bus Staff minimal permissions');
 
   const teacherCanRecordPay = INITIAL_PERMISSIONS.find(
     p => p.role === 'teacher' && p.resource === 'payments' && p.action === 'record'
@@ -220,6 +232,75 @@ runTest('8. RBAC matrix enforces Student Portal read-only & Fee Dept finance seg
 
   assert(INITIAL_NOTICE_RULES.some(r => r.senderRole === 'admin' && r.audienceType === 'managements' && r.allowed), 'Missing admin managements notice rule');
   assert(INITIAL_AUDIT_LOGS.length >= 3, 'Expected initial audit log entries');
+});
+
+runTest('9. Bus fee calculation deducts transport on opt-out and reconciles mid-year toggle', () => {
+  const struct = INITIAL_FEE_STRUCTURES[4]; // Class 5 (75,000 incl. 18,000 transport)
+  const withBus = computeStudentFeeTotal(struct, true);
+  const withoutBus = computeStudentFeeTotal(struct, false);
+  assertEqual(withBus.total, 75000, 'With bus total');
+  assertEqual(withBus.transportFeeAmount, 18000, 'With bus fee');
+  assertEqual(withoutBus.total, 57000, 'Without bus deducted total');
+  assertEqual(withoutBus.transportFeeAmount, 0, 'Without bus fee');
+
+  const sampleInv = invoices.find(i => i.studentId === 'stu-05a-01');
+  assert(sampleInv, 'Expected Aarav invoice');
+  const optedOutInv = reconcileInvoiceTransportToggle(sampleInv, false, 18000);
+  assertEqual(optedOutInv.includesTransport, false);
+  assertEqual(optedOutInv.total, 57000, 'Invoice total after opt-out');
+  assertEqual(optedOutInv.balanceAmount, 12000, 'Reconciled balance after 40k paid & 5k concession');
+
+  const reEnabledInv = reconcileInvoiceTransportToggle(optedOutInv, true, 18000);
+  assertEqual(reEnabledInv.includesTransport, true);
+  assertEqual(reEnabledInv.total, 75000, 'Invoice total restored on opt-in');
+  assertEqual(reEnabledInv.balanceAmount, 30000);
+});
+
+runTest('10. Bus roster, Morning/Evening attendance & Left Early counts stay isolated and consistent', () => {
+  const busAssignments = generateInitialBusAssignments(students, INITIAL_BUS_ROUTES);
+  const { attendance } = generateInitialBusTripsAndAttendance(students, busAssignments);
+  const bus14Roster = getActiveBusRoster(students, busAssignments, 'bus-14');
+  assert(bus14Roster.length > 0, 'Expected active riders on BUS-14');
+  assert(
+    bus14Roster.every(r => r.assignment.usesBus && r.assignment.busId === 'bus-14'),
+    'Every rider in BUS-14 roster must use BUS-14'
+  );
+
+  const today = new Date().toISOString().split('T')[0];
+  const pmSummary = getBusShiftSummary(
+    bus14Roster.map(r => r.student.id),
+    attendance,
+    today,
+    'evening'
+  );
+  assertEqual(pmSummary.total, bus14Roster.length);
+  assert(pmSummary.leftEarly >= 1, 'Expected pre-seeded Left Early student in evening summary');
+  assert(pmSummary.absent >= 1, 'Expected pre-seeded Absent student in evening summary');
+  assert(pmSummary.onBusCount >= 1, 'Expected boarded riders on bus');
+});
+
+runTest('11. Adding a non-bus student to a bus updates active roster and restores transport fee', () => {
+  const busAssignments = generateInitialBusAssignments(students, INITIAL_BUS_ROUTES);
+  const nonBusAssign = busAssignments.find(a => !a.usesBus);
+  assert(nonBusAssign, 'Expected at least one non-bus student in synthetic seed');
+  const inv = invoices.find(i => i.studentId === nonBusAssign.studentId);
+  assert(inv, 'Expected invoice for non-bus student');
+  assertEqual(inv.includesTransport, false, 'Non-bus student invoice starts without transport fee');
+
+  const updatedAssignments = busAssignments.map(a =>
+    a.studentId === nonBusAssign.studentId
+      ? { ...a, busId: 'bus-14', stopId: 'stop-14-1', usesBus: true }
+      : a
+  );
+  const bus14Roster = getActiveBusRoster(students, updatedAssignments, 'bus-14');
+  assert(
+    bus14Roster.some(r => r.student.id === nonBusAssign.studentId),
+    'Newly added rider must appear in BUS-14 daily roster'
+  );
+
+  const syncedInv = reconcileInvoiceTransportToggle(inv, true, 18000);
+  assertEqual(syncedInv.includesTransport, true);
+  assertEqual(syncedInv.total, inv.total + 18000);
 });
 
 console.log('='.repeat(52));

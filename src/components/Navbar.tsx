@@ -9,14 +9,15 @@ interface NavbarProps {
 }
 
 const ROUTE_TITLES: Record<string, string> = {
-  '/': 'Dashboard Overview',
+  '/': 'Overview',
+  '/bus': 'Bus & Live Tracking',
   '/academics': 'Homework, Exams & Marks',
-  '/students': 'Student Profiles & Matching',
-  '/faculty': 'Branch & Faculty Matrix',
-  '/fees': 'Fee Ledger & Receipts',
-  '/notices': 'Notices & Announcements',
-  '/complaints': 'Wing HOD Complaints & SLA',
-  '/settings': 'Governance & Settings'
+  '/students': 'Students & Admissions',
+  '/faculty': 'Classes & Teachers',
+  '/fees': 'Fees & Receipts',
+  '/notices': 'Notices & Messages',
+  '/complaints': 'Help & Complaints',
+  '/settings': 'School Settings'
 };
 
 export const Navbar: React.FC<NavbarProps> = ({ onToggleMobileMenu }) => {
@@ -41,11 +42,18 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleMobileMenu }) => {
   });
   const unreadCount = userNotifications.filter(n => !n.readAt).length;
   const parentChildren = students.filter(s => currentUser.childrenIds?.includes(s.id));
-  const currentTitle = ROUTE_TITLES[location.pathname] || 'Portal';
+  const currentTitle =
+    location.pathname === '/' && currentUser.role === 'bus_staff'
+      ? 'Bus Attendance & Trip'
+      : location.pathname === '/students' && currentUser.role === 'parent'
+      ? 'My Children'
+      : location.pathname === '/students' && currentUser.role === 'student'
+      ? 'My Profile'
+      : ROUTE_TITLES[location.pathname] || 'Portal';
 
   return (
     <>
-      <header className="sticky top-0 z-30 w-full h-16 bg-white/95 backdrop-blur-md border-b border-[#E5E7E4] px-4 lg:px-8 flex items-center justify-between gap-3">
+      <header className="sticky top-0 z-30 w-full h-16 bg-white border-b border-[#E5E7E4] px-4 lg:px-8 flex items-center justify-between gap-3">
         {/* Left: Mobile Menu + Breadcrumb Page Title */}
         <div className="flex items-center gap-3 min-w-0">
           {onToggleMobileMenu && (
@@ -75,9 +83,9 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleMobileMenu }) => {
         {/* Right: Clean Ward Selector, Portal Toggle, Alerts, Profile */}
         <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
           {currentUser.role === 'parent' && parentChildren.length > 0 && (
-            <div className="hidden sm:flex items-center bg-[#F1ECE3] rounded-xl p-1 border border-[#DCD2C0]">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[#6E5A44] px-2 hidden lg:inline">
-                Ward
+            <div className="flex items-center bg-[#F1ECE3] rounded-xl p-1 border border-[#DCD2C0]">
+              <span className="text-[11px] font-semibold text-[#6E5A44] px-2 hidden lg:inline">
+                Child:
               </span>
               <div className="flex items-center gap-1">
                 {parentChildren.map(child => {

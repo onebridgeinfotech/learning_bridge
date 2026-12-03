@@ -16,5 +16,19 @@ export default defineConfig({
   server: {
     port: 5173,
     host: true
+  },
+  build: {
+    outDir: 'dist',
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'react-vendor': ['react', 'react-dom', 'react-router-dom'],
+          'maplibre': ['maplibre-gl'],
+          'motion': ['motion'],
+          'supabase': ['@supabase/supabase-js'],
+          'pdf': ['jspdf']
+        }
+      }
+    }
   }
 });

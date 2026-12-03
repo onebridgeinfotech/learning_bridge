@@ -10,11 +10,12 @@
     --campus-oat-border: #DCD2C0;
     --campus-oat-ink: #6E5A44;
     --campus-border: #E5E7E4;
+    --campus-rule: #ECEEEB;
     --campus-forest: #12291F;
     --campus-green: #163829;
     --campus-green-hover: #214E3A;
     --campus-ink: #111915;
-    --campus-muted: #58635D;
+    --campus-muted: #525E58;
     --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   }
 
@@ -28,6 +29,15 @@
     color: var(--campus-ink);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid #163829;
+    outline-offset: 2px;
   }
 
   code, pre, .font-mono {
@@ -70,35 +80,27 @@
   box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
 }
 
-/* Clean Architectural Card */
+/* Clean Architectural Surface (border-first per UX spec, zero heavy shadows) */
 .halden-surface {
   background: var(--campus-surface);
   border: 1px solid var(--campus-border);
-  box-shadow:
-    0 1px 2px rgba(18, 41, 31, 0.03),
-    0 8px 22px -12px rgba(18, 41, 31, 0.06);
 }
 
 .halden-card {
   background: var(--campus-surface);
   border: 1px solid var(--campus-border);
-  box-shadow:
-    0 1px 2px rgba(18, 41, 31, 0.03),
-    0 6px 18px -10px rgba(18, 41, 31, 0.05);
-  transition: border-color 150ms ease-out, box-shadow 150ms ease-out;
+  transition: border-color 150ms ease-out, background-color 150ms ease-out;
 }
 
 .halden-card:hover {
-  border-color: #CBD3CE;
-  box-shadow: 0 10px 26px -10px rgba(18, 41, 31, 0.1);
+  border-color: #C7D0CA;
 }
 
-/* Deep Pine Header Anchor (#163829) */
+/* Deep Pine Focal Panel */
 .halden-graphite-panel {
-  background: linear-gradient(135deg, #12291F 0%, #193D2D 100%);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: #12291F;
+  border: 1px solid #214E3A;
   color: #FFFFFF;
-  box-shadow: 0 10px 28px -10px rgba(18, 41, 31, 0.28);
 }
 
 /* Very Light Oak Brown Accent Panel (#F1ECE3) */

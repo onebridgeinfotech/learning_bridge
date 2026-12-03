@@ -23,3 +23,13 @@ pnpm-debug.log*
 .idea/
 .DS_Store
 Thumbs.db
+
+# Vercel local CLI state
+.vercel
+
+# Local IDE / Agent & developer-only Impeccable state
+.gemini/
+.impeccable/config.local.json
+.impeccable/questions/
+.impeccable/mocks/
+.impeccable/review/

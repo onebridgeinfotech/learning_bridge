@@ -17,7 +17,14 @@ import {
   MarkRecord,
   MatchCheckResult,
   SectionFacultyMatrix,
-  AuditLogEntry
+  AuditLogEntry,
+  BusRoute,
+  BusStop,
+  StudentBusAssignment,
+  BusTrip,
+  BusTripShift,
+  BusAttendanceRecord,
+  BusAttendanceStatus
 } from '../types';
 import { 
   DEMO_USERS, 
@@ -36,14 +43,20 @@ import {
   INITIAL_EXAMS,
   INITIAL_MARKS,
   generateFacultyMatrix,
-  INITIAL_AUDIT_LOGS
+  INITIAL_AUDIT_LOGS,
+  INITIAL_BUS_ROUTES,
+  generateInitialBusAssignments,
+  generateInitialBusTripsAndAttendance
 } from '../lib/mockData';
 import {
   TeacherMatchInput,
+  computeStudentFeeTotal,
+  reconcileInvoiceTransportToggle,
   isUserInStudentScope,
   isNoticeVisibleForUser,
   matchStudentFeeRecord
 } from '../lib/domainLogic';
+import { isSupabaseConfigured, supabase } from '../lib/supabase';
 export type { TeacherMatchInput };
 import confetti from 'canvas-confetti';
 
@@ -65,6 +78,28 @@ export interface FeeMasterStudentPayload {
   initialPaidAmount?: number;
   initialPayMode?: 'Cash' | 'UPI' | 'Cheque' | 'Bank Transfer';
   initialPayRef?: string;
+  usesBus?: boolean;
+  busId?: string | null;
+  stopId?: string | null;
+}
+
+export interface CreateBusRoutePayload {
+  busNumber: string;
+  registrationNo: string;
+  routeName: string;
+  capacity: number;
+  driverName: string;
+  driverPhone: string;
+  attendantName: string;
+  attendantPhone: string;
+  annualFee: number;
+  stops: Array<{
+    stopName: string;
+    pickupTime: string;
+    dropTime: string;
+    lat: number;
+    lng: number;
+  }>;
 }
 
 interface AuthContextType {
@@ -75,7 +110,7 @@ interface AuthContextType {
   setMotionEnabled: (enabled: boolean) => void;
   loginDemoRole: (role: AppRole, subKey?: string) => void;
   loginWithCredentials: (
-    portalGroup: 'family' | 'teacher' | 'fee_dept' | 'leadership',
+    portalGroup: 'family' | 'teacher' | 'fee_dept' | 'leadership' | 'bus_staff',
     identifier: string,
     passcode: string,
     specificSubRole?: string
@@ -96,6 +131,10 @@ interface AuthContextType {
   noticeRules: NoticeRuleRow[];
   facultyMatrix: SectionFacultyMatrix[];
   auditLogs: AuditLogEntry[];
+  busRoutes: BusRoute[];
+  busAssignments: StudentBusAssignment[];
+  busTrips: BusTrip[];
+  busAttendance: BusAttendanceRecord[];
   schoolSettings: SchoolSettings;
   feeStructures: typeof INITIAL_FEE_STRUCTURES;
   selectedChildId: string;
@@ -123,6 +162,16 @@ interface AuthContextType {
   createHomework: (sectionKey: string, subject: string, title: string, description: string, dueDate: string) => void;
   addStudentRemark: (studentId: string, subject: string, severity: StudentRemark['severity'], note: string) => void;
   upsertStudentMark: (studentId: string, examTitle: string, subject: string, score: number, maxMarks: number) => void;
+  addBusRoute: (payload: CreateBusRoutePayload) => BusRoute;
+  updateBusRoute: (busId: string, updates: Partial<Omit<BusRoute, 'id' | 'stops'>> & { stops?: BusStop[] }) => void;
+  assignStudentToBus: (studentId: string, busId: string | null, stopId: string | null) => void;
+  toggleStudentBusFacility: (studentId: string, usesBus: boolean, reason?: string, busId?: string | null, stopId?: string | null) => void;
+  startBusTrip: (busId: string, shift: BusTripShift, coords?: { lat: number; lng: number }) => BusTrip;
+  updateBusLivePosition: (tripId: string, lat: number, lng: number, speedKmh?: number, heading?: number) => void;
+  completeBusTrip: (tripId: string) => void;
+  markBusAttendance: (studentId: string, shift: BusTripShift, status: BusAttendanceStatus, note?: string) => void;
+  bulkMarkStopDropped: (busId: string, stopId: string, shift: BusTripShift) => void;
+  markStudentLeftEarly: (studentId: string, note?: string) => void;
   resetDemoData: () => void;
 }
 
@@ -142,7 +191,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const initialBundle = useMemo(() => {
     const seededStudents = generateSyntheticStudents();
     const { invoices: seededInvoices, payments: seededPayments } = generateInitialInvoicesAndPayments(seededStudents);
-    return { seededStudents, seededInvoices, seededPayments };
+    const seededAssignments = generateInitialBusAssignments(seededStudents, INITIAL_BUS_ROUTES);
+    const { trips: seededTrips, attendance: seededAttendance } = generateInitialBusTripsAndAttendance(
+      seededStudents,
+      seededAssignments
+    );
+    return { seededStudents, seededInvoices, seededPayments, seededAssignments, seededTrips, seededAttendance };
   }, []);
 
   const [currentUser, setCurrentUser] = useState<UserProfile>(() => {
@@ -171,6 +225,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [permissions, setPermissions] = useState<PermissionRow[]>(() => loadFromStorage('permissions', () => INITIAL_PERMISSIONS));
   const [noticeRules, setNoticeRules] = useState<NoticeRuleRow[]>(() => loadFromStorage('notice_rules', () => INITIAL_NOTICE_RULES));
   const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>(() => loadFromStorage('audit_logs', () => INITIAL_AUDIT_LOGS));
+  const [busRoutes, setBusRoutes] = useState<BusRoute[]>(() => loadFromStorage('bus_routes', () => INITIAL_BUS_ROUTES));
+  const [busAssignments, setBusAssignments] = useState<StudentBusAssignment[]>(() => loadFromStorage('bus_assignments', () => initialBundle.seededAssignments));
+  const [busTrips, setBusTrips] = useState<BusTrip[]>(() => loadFromStorage('bus_trips', () => initialBundle.seededTrips));
+  const [busAttendance, setBusAttendance] = useState<BusAttendanceRecord[]>(() => loadFromStorage('bus_attendance', () => initialBundle.seededAttendance));
 
   const facultyMatrix = useMemo(() => generateFacultyMatrix(), []);
 
@@ -197,6 +255,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useEffect(() => { localStorage.setItem(STORAGE_PREFIX + 'permissions', JSON.stringify(permissions)); }, [permissions]);
   useEffect(() => { localStorage.setItem(STORAGE_PREFIX + 'notice_rules', JSON.stringify(noticeRules)); }, [noticeRules]);
   useEffect(() => { localStorage.setItem(STORAGE_PREFIX + 'audit_logs', JSON.stringify(auditLogs)); }, [auditLogs]);
+  useEffect(() => { localStorage.setItem(STORAGE_PREFIX + 'bus_routes', JSON.stringify(busRoutes)); }, [busRoutes]);
+  useEffect(() => { localStorage.setItem(STORAGE_PREFIX + 'bus_assignments', JSON.stringify(busAssignments)); }, [busAssignments]);
+  useEffect(() => { localStorage.setItem(STORAGE_PREFIX + 'bus_trips', JSON.stringify(busTrips)); }, [busTrips]);
+  useEffect(() => { localStorage.setItem(STORAGE_PREFIX + 'bus_attendance', JSON.stringify(busAttendance)); }, [busAttendance]);
 
   const appendAuditLog = (action: string, resource: string, details: string, targetId?: string) => {
     setAuditLogs(prev => [{
@@ -232,7 +294,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const loginWithCredentials = (
-    portalGroup: 'family' | 'teacher' | 'fee_dept' | 'leadership',
+    portalGroup: 'family' | 'teacher' | 'fee_dept' | 'leadership' | 'bus_staff',
     identifier: string,
     passcode: string,
     specificSubRole?: string
@@ -287,6 +349,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
     if (portalGroup === 'fee_dept') {
       switchRole('fee_dept');
+      setIsAuthenticated(true);
+      return { ok: true };
+    }
+    if (portalGroup === 'bus_staff') {
+      switchRole('bus_staff');
       setIsAuthenticated(true);
       return { ok: true };
     }
@@ -606,8 +673,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const cls = CLASSES.find(c => c.name === payload.className) || CLASSES[4];
     const struct = INITIAL_FEE_STRUCTURES.find(fs => fs.classId === cls.id) || INITIAL_FEE_STRUCTURES[0];
+    const usesBus = payload.usesBus !== false;
+    const selectedBus = usesBus ? busRoutes.find(b => b.id === (payload.busId || 'bus-14')) || busRoutes[0] : undefined;
+    const selectedStop = selectedBus
+      ? selectedBus.stops.find(st => st.id === payload.stopId) || selectedBus.stops[0]
+      : undefined;
+    const { total, transportFeeAmount } = computeStudentFeeTotal(
+      struct,
+      usesBus,
+      selectedBus?.annualFee
+    );
     const concession = payload.concession || 0;
-    const total = struct.totalAnnualAmount;
     const payable = Math.max(0, total - concession);
     const paidAmount = Math.min(payable, payload.initialPaidAmount || 0);
     const balanceAmount = Math.max(0, payable - paidAmount);
@@ -636,6 +712,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       classTeacherPhone: cls.grade === 5 && payload.sectionName === 'A' ? '+91 98490 44556' : '+91 98490 44559',
       active: true,
       feeMatched: false,
+      usesBus,
       isLateJoiner: payload.isLateJoiner,
       joinedOn: new Date().toISOString().split('T')[0],
       attendancePct: 100,
@@ -657,12 +734,28 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       structureId: struct.id,
       total,
       concession,
-      concessionReason: payload.concessionReason,
+      concessionReason:
+        payload.concessionReason ||
+        (!usesBus ? 'Bus facility opted out at joining' : undefined),
       paidAmount,
       balanceAmount,
       status: feeStatus,
+      includesTransport: usesBus,
+      transportFeeAmount,
       dueDate: '2026-12-15',
       createdAt: new Date().toISOString().split('T')[0]
+    };
+
+    const newBusAssignment: StudentBusAssignment = {
+      id: `assign-${studentId}`,
+      studentId,
+      busId: usesBus && selectedBus ? selectedBus.id : null,
+      stopId: usesBus && selectedStop ? selectedStop.id : null,
+      usesBus,
+      optedOutAt: usesBus ? undefined : new Date().toISOString(),
+      optOutReason: usesBus ? undefined : 'Opted out during joining',
+      updatedBy: currentUser.id,
+      updatedAt: new Date().toISOString()
     };
 
     let newPayment: Payment | undefined;
@@ -689,10 +782,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     setStudents(prev => [newStudent, ...prev]);
     setInvoices(prev => [newInvoice, ...prev]);
+    setBusAssignments(prev => [newBusAssignment, ...prev]);
     appendAuditLog(
       payload.isLateJoiner ? 'LATE_JOINER_CREATED' : 'FEE_MASTER_CREATED',
       'students',
-      `Created Fee Master for ${newStudent.fullName} (${newStudent.admissionNo}, ${cls.name}-${payload.sectionName}).`,
+      `Created Fee Master for ${newStudent.fullName} (${newStudent.admissionNo}, ${cls.name}-${payload.sectionName}) • Bus: ${usesBus ? (selectedBus?.busNumber || 'Yes') : 'Deducted (Opted Out)'}.`,
       studentId
     );
     setNotifications(prev => [{
@@ -902,6 +996,534 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
   };
 
+  // BUS MANAGEMENT ACTIONS
+  const addBusRoute = (payload: CreateBusRoutePayload): BusRoute => {
+    const busId = `bus-${Date.now()}`;
+    const stops: BusStop[] = payload.stops.map((st, idx) => ({
+      id: `stop-${busId}-${idx + 1}`,
+      busId,
+      stopOrder: idx + 1,
+      stopName: st.stopName.trim(),
+      pickupTime: st.pickupTime.trim(),
+      dropTime: st.dropTime.trim(),
+      lat: st.lat,
+      lng: st.lng
+    }));
+    const newRoute: BusRoute = {
+      id: busId,
+      busNumber: payload.busNumber.trim().toUpperCase(),
+      registrationNo: payload.registrationNo.trim().toUpperCase(),
+      routeName: payload.routeName.trim(),
+      capacity: payload.capacity || 40,
+      driverName: payload.driverName.trim(),
+      driverPhone: payload.driverPhone.trim(),
+      attendantName: payload.attendantName.trim() || payload.driverName.trim(),
+      attendantPhone: payload.attendantPhone.trim() || payload.driverPhone.trim(),
+      annualFee: payload.annualFee || 18000,
+      active: true,
+      stops
+    };
+    setBusRoutes(prev => [...prev, newRoute]);
+    appendAuditLog(
+      'BUS_ROUTE_ADDED',
+      'bus',
+      `Added ${newRoute.busNumber} (${newRoute.routeName}) with ${stops.length} stops.`,
+      busId
+    );
+    return newRoute;
+  };
+
+  const updateBusRoute = (
+    busId: string,
+    updates: Partial<Omit<BusRoute, 'id' | 'stops'>> & { stops?: BusStop[] }
+  ) => {
+    setBusRoutes(prev => prev.map(b => (b.id === busId ? { ...b, ...updates } : b)));
+    appendAuditLog('BUS_ROUTE_UPDATED', 'bus', `Updated bus route ${busId}.`, busId);
+  };
+
+  const assignStudentToBus = (studentId: string, busId: string | null, stopId: string | null) => {
+    const stu = students.find(s => s.id === studentId);
+    if (!stu) return;
+    if (currentUser.role === 'bus_staff' && (!busId || busId !== (currentUser.assignedBusId || 'bus-14'))) {
+      return;
+    }
+
+    const now = new Date().toISOString();
+    const today = now.split('T')[0];
+    const usesBus = Boolean(busId);
+    const targetRoute = busRoutes.find(r => r.id === busId);
+
+    setBusAssignments(prev => {
+      const existing = prev.find(a => a.studentId === studentId);
+      const nextRow: StudentBusAssignment = {
+        id: existing?.id || `assign-${studentId}`,
+        studentId,
+        busId,
+        stopId,
+        usesBus,
+        optedOutAt: usesBus ? undefined : now,
+        optOutReason: usesBus ? undefined : `Removed from bus route by ${currentUser.fullName}`,
+        updatedBy: currentUser.id,
+        updatedAt: now
+      };
+      return existing
+        ? prev.map(a => (a.studentId === studentId ? nextRow : a))
+        : [nextRow, ...prev];
+    });
+
+    let updatedFeeStatus: Student['feeStatus'] | null = null;
+    setInvoices(prev =>
+      prev.map(inv => {
+        if (inv.studentId !== studentId) return inv;
+        const nextInv = reconcileInvoiceTransportToggle(
+          inv,
+          usesBus,
+          targetRoute?.annualFee || inv.transportFeeAmount || 18000
+        );
+        updatedFeeStatus = nextInv.status;
+        return nextInv;
+      })
+    );
+
+    setStudents(prev =>
+      prev.map(s =>
+        s.id === studentId
+          ? { ...s, usesBus, ...(updatedFeeStatus ? { feeStatus: updatedFeeStatus } : {}) }
+          : s
+      )
+    );
+
+    if (usesBus && busId) {
+      setBusAttendance(prev => {
+        const next = [...prev];
+        for (const shift of ['morning', 'evening'] as BusTripShift[]) {
+          const trip = busTrips.find(t => t.busId === busId && t.tripDate === today && t.shift === shift);
+          const idx = next.findIndex(r => r.studentId === studentId && r.attDate === today && r.shift === shift);
+          if (idx >= 0) {
+            next[idx] = { ...next[idx], busId, tripId: trip?.id || next[idx].tripId };
+          } else {
+            next.unshift({
+              id: `batt-${shift}-${studentId}-${today}`,
+              tripId: trip?.id,
+              studentId,
+              busId,
+              attDate: today,
+              shift,
+              status: 'pending',
+              markedBy: currentUser.id,
+              markedByName: currentUser.fullName,
+              markedAt: now
+            });
+          }
+        }
+        return next;
+      });
+
+      if (targetRoute) {
+        const stopName = targetRoute.stops.find(st => st.id === stopId)?.stopName || 'Assigned Stop';
+        setNotifications(prev => [
+          {
+            id: `notif-rider-p-${Date.now()}`,
+            userId: 'user-parent-01',
+            type: 'notice_published',
+            title: `Bus Assigned: ${stu.fullName} (${targetRoute.busNumber})`,
+            message: `${stu.fullName} was added to ${targetRoute.busNumber} (${targetRoute.routeName}) at ${stopName}.`,
+            createdAt: now
+          },
+          {
+            id: `notif-rider-f-${Date.now() + 1}`,
+            userId: 'user-fee-01',
+            type: 'invoice_generated',
+            title: `Bus Rider Added (${targetRoute.busNumber}): ${stu.fullName}`,
+            message: `${currentUser.fullName} added ${stu.fullName} (${stu.admissionNo}) to ${targetRoute.busNumber}. Transport fee synced.`,
+            createdAt: now
+          },
+          ...prev
+        ]);
+      }
+    }
+
+    appendAuditLog(
+      'BUS_STUDENT_ASSIGNED',
+      'bus',
+      `${stu.fullName} assigned to ${targetRoute ? `${targetRoute.busNumber} (${targetRoute.routeName})` : 'No Bus (Opted Out)'} by ${currentUser.fullName}.`,
+      studentId
+    );
+  };
+
+  const toggleStudentBusFacility = (
+    studentId: string,
+    usesBus: boolean,
+    reason?: string,
+    busId?: string | null,
+    stopId?: string | null
+  ) => {
+    const stu = students.find(s => s.id === studentId);
+    if (!stu) return;
+    const now = new Date().toISOString();
+    const existing = busAssignments.find(a => a.studentId === studentId);
+    const resolvedBusId = usesBus ? (busId ?? existing?.busId ?? busRoutes[0]?.id ?? null) : (existing?.busId ?? null);
+    const targetRoute = busRoutes.find(r => r.id === resolvedBusId);
+    const resolvedStopId = usesBus
+      ? (stopId ?? existing?.stopId ?? targetRoute?.stops[0]?.id ?? null)
+      : (existing?.stopId ?? null);
+
+    setBusAssignments(prev => {
+      const nextRow: StudentBusAssignment = {
+        id: existing?.id || `assign-${studentId}`,
+        studentId,
+        busId: resolvedBusId,
+        stopId: resolvedStopId,
+        usesBus,
+        optedOutAt: usesBus ? undefined : now,
+        optOutReason: usesBus ? undefined : (reason || 'Parent turned off bus facility'),
+        updatedBy: currentUser.id,
+        updatedAt: now
+      };
+      return existing
+        ? prev.map(a => (a.studentId === studentId ? nextRow : a))
+        : [nextRow, ...prev];
+    });
+
+    setStudents(prev => prev.map(s => (s.id === studentId ? { ...s, usesBus } : s)));
+
+    let updatedFeeStatus: Student['feeStatus'] | null = null;
+    setInvoices(prev =>
+      prev.map(inv => {
+        if (inv.studentId !== studentId) return inv;
+        const nextInv = reconcileInvoiceTransportToggle(
+          inv,
+          usesBus,
+          targetRoute?.annualFee || inv.transportFeeAmount || 18000
+        );
+        updatedFeeStatus = nextInv.status;
+        return nextInv;
+      })
+    );
+    if (updatedFeeStatus) {
+      setStudents(prev => prev.map(s => (s.id === studentId ? { ...s, feeStatus: updatedFeeStatus! } : s)));
+    }
+
+    appendAuditLog(
+      usesBus ? 'BUS_FACILITY_ENABLED' : 'BUS_FACILITY_OPTED_OUT',
+      'bus',
+      `${stu.fullName} bus facility ${usesBus ? 'enabled' : 'turned OFF'} by ${currentUser.fullName}${reason ? ` (${reason})` : ''}.`,
+      studentId
+    );
+
+    setNotifications(prev => [
+      {
+        id: `notif-busopt-${Date.now()}`,
+        userId: 'user-fee-01',
+        type: 'invoice_generated',
+        title: `Bus Facility ${usesBus ? 'Enabled' : 'Opted Out'}: ${stu.fullName}`,
+        message: `${stu.fullName} (${stu.className}-${stu.sectionName}) ${usesBus ? 'joined' : 'opted out of'} transport. Fee ledger synced automatically.`,
+        createdAt: now
+      },
+      {
+        id: `notif-busopt-adm-${Date.now() + 1}`,
+        userId: 'user-admin-01',
+        type: 'notice_published',
+        title: `Transport Update: ${stu.fullName}`,
+        message: `${currentUser.fullName} turned ${usesBus ? 'ON' : 'OFF'} bus facility for ${stu.fullName}.`,
+        createdAt: now
+      },
+      ...prev
+    ]);
+  };
+
+  const startBusTrip = (
+    busId: string,
+    shift: BusTripShift,
+    coords?: { lat: number; lng: number }
+  ): BusTrip => {
+    const today = new Date().toISOString().split('T')[0];
+    const nowIso = new Date().toISOString();
+    const route = busRoutes.find(r => r.id === busId);
+    const firstStop = shift === 'morning' ? route?.stops[0] : route?.stops[route.stops.length - 1];
+    const lat = coords?.lat ?? firstStop?.lat ?? 17.4342;
+    const lng = coords?.lng ?? firstStop?.lng ?? 78.4041;
+
+    let createdTrip: BusTrip = {
+      id: `trip-${busId}-${shift}-${today}`,
+      busId,
+      tripDate: today,
+      shift,
+      status: 'in_progress',
+      startedBy: currentUser.id,
+      startedAt: nowIso,
+      lastLat: lat,
+      lastLng: lng,
+      lastSpeedKmh: 22,
+      lastPingAt: nowIso
+    };
+
+    setBusTrips(prev => {
+      const existing = prev.find(t => t.busId === busId && t.tripDate === today && t.shift === shift);
+      if (existing) {
+        createdTrip = {
+          ...existing,
+          status: 'in_progress',
+          startedBy: existing.startedBy || currentUser.id,
+          startedAt: existing.startedAt || nowIso,
+          endedAt: undefined,
+          lastLat: coords?.lat ?? existing.lastLat ?? lat,
+          lastLng: coords?.lng ?? existing.lastLng ?? lng,
+          lastPingAt: nowIso
+        };
+        return prev.map(t => (t.id === existing.id ? createdTrip : t));
+      }
+      return [createdTrip, ...prev];
+    });
+
+    // Seed pending rows for active riders without overwriting existing left_early / absent entries
+    const activeRiderIds = busAssignments
+      .filter(a => a.busId === busId && a.usesBus)
+      .map(a => a.studentId);
+
+    setBusAttendance(prev => {
+      const existingKeys = new Set(
+        prev.filter(r => r.attDate === today && r.shift === shift).map(r => r.studentId)
+      );
+      const seeded: BusAttendanceRecord[] = activeRiderIds
+        .filter(sid => !existingKeys.has(sid))
+        .map(sid => ({
+          id: `batt-${shift}-${sid}-${today}`,
+          tripId: createdTrip.id,
+          studentId: sid,
+          busId,
+          attDate: today,
+          shift,
+          status: 'pending',
+          markedBy: currentUser.id,
+          markedByName: currentUser.fullName,
+          markedAt: nowIso
+        }));
+      return [...seeded, ...prev];
+    });
+
+    if (route) {
+      setNotifications(prev => [
+        {
+          id: `notif-trip-${Date.now()}`,
+          userId: 'user-parent-01',
+          type: 'notice_published',
+          title: `${route.busNumber} ${shift === 'morning' ? 'Morning Pickup' : 'Evening Drop'} Started`,
+          message: `${route.routeName} is now live. Open Bus & Tracking to follow live location.`,
+          createdAt: nowIso
+        },
+        ...prev
+      ]);
+      appendAuditLog(
+        'BUS_TRIP_STARTED',
+        'bus',
+        `${route.busNumber} ${shift} trip started by ${currentUser.fullName}.`,
+        createdTrip.id
+      );
+    }
+
+    return createdTrip;
+  };
+
+  const updateBusLivePosition = (
+    tripId: string,
+    lat: number,
+    lng: number,
+    speedKmh?: number,
+    heading?: number
+  ) => {
+    const nowIso = new Date().toISOString();
+    let targetBusId = '';
+    setBusTrips(prev =>
+      prev.map(t => {
+        if (t.id !== tripId) return t;
+        targetBusId = t.busId;
+        return {
+          ...t,
+          lastLat: lat,
+          lastLng: lng,
+          lastSpeedKmh: speedKmh ?? t.lastSpeedKmh,
+          lastHeading: heading ?? t.lastHeading,
+          lastPingAt: nowIso
+        };
+      })
+    );
+
+    if (isSupabaseConfigured() && targetBusId) {
+      const channel = supabase.channel(`bus-trip:${targetBusId}`);
+      channel.send({
+        type: 'broadcast',
+        event: 'location',
+        payload: { tripId, busId: targetBusId, lat, lng, speedKmh, heading, pingAt: nowIso }
+      }).catch(() => undefined);
+    }
+  };
+
+  const completeBusTrip = (tripId: string) => {
+    const nowIso = new Date().toISOString();
+    const targetTrip = busTrips.find(t => t.id === tripId);
+    setBusTrips(prev =>
+      prev.map(t => (t.id === tripId ? { ...t, status: 'completed', endedAt: nowIso, lastSpeedKmh: 0 } : t))
+    );
+    if (targetTrip) {
+      setBusAttendance(prev =>
+        prev.map(r =>
+          r.busId === targetTrip.busId &&
+          r.attDate === targetTrip.tripDate &&
+          r.shift === targetTrip.shift &&
+          r.status === 'boarded'
+            ? { ...r, status: 'dropped', markedAt: nowIso, markedBy: currentUser.id, markedByName: currentUser.fullName }
+            : r
+        )
+      );
+      const route = busRoutes.find(b => b.id === targetTrip.busId);
+      if (route) {
+        appendAuditLog(
+          'BUS_TRIP_COMPLETED',
+          'bus',
+          `${route.busNumber} ${targetTrip.shift} trip completed by ${currentUser.fullName}.`,
+          tripId
+        );
+      }
+    }
+  };
+
+  const markBusAttendance = (
+    studentId: string,
+    shift: BusTripShift,
+    status: BusAttendanceStatus,
+    note?: string
+  ) => {
+    const today = new Date().toISOString().split('T')[0];
+    const nowIso = new Date().toISOString();
+    const assign = busAssignments.find(a => a.studentId === studentId);
+    const busId = assign?.busId || 'bus-14';
+    const trip = busTrips.find(t => t.busId === busId && t.tripDate === today && t.shift === shift);
+    const stu = students.find(s => s.id === studentId);
+
+    setBusAttendance(prev => {
+      const existing = prev.find(r => r.studentId === studentId && r.attDate === today && r.shift === shift);
+      const nextRec: BusAttendanceRecord = {
+        id: existing?.id || `batt-${shift}-${studentId}-${today}`,
+        tripId: trip?.id || existing?.tripId,
+        studentId,
+        busId,
+        attDate: today,
+        shift,
+        status,
+        markedBy: currentUser.id,
+        markedByName: currentUser.fullName,
+        markedAt: nowIso,
+        note: note ?? existing?.note
+      };
+      return existing
+        ? prev.map(r => (r.id === existing.id ? nextRec : r))
+        : [nextRec, ...prev];
+    });
+
+    if (stu && (status === 'boarded' || status === 'dropped' || status === 'absent')) {
+      const statusLabel =
+        status === 'boarded' ? 'Boarded Bus' : status === 'dropped' ? 'Dropped Safely' : 'Marked Absent';
+      setNotifications(prev => [
+        {
+          id: `notif-batt-${Date.now()}`,
+          userId: 'user-parent-01',
+          type: 'notice_published',
+          title: `Bus Attendance: ${stu.fullName} (${statusLabel})`,
+          message: `${stu.fullName} was marked "${statusLabel}" for today's ${shift} trip by ${currentUser.fullName}.`,
+          createdAt: nowIso
+        },
+        ...prev
+      ]);
+    }
+  };
+
+  const bulkMarkStopDropped = (busId: string, stopId: string, shift: BusTripShift) => {
+    const today = new Date().toISOString().split('T')[0];
+    const nowIso = new Date().toISOString();
+    const stopStudentIds = new Set(
+      busAssignments
+        .filter(a => a.busId === busId && a.stopId === stopId && a.usesBus)
+        .map(a => a.studentId)
+    );
+    setBusAttendance(prev =>
+      prev.map(r =>
+        r.attDate === today &&
+        r.shift === shift &&
+        r.busId === busId &&
+        stopStudentIds.has(r.studentId) &&
+        r.status === 'boarded'
+          ? { ...r, status: 'dropped', markedBy: currentUser.id, markedByName: currentUser.fullName, markedAt: nowIso }
+          : r
+      )
+    );
+  };
+
+  const markStudentLeftEarly = (studentId: string, note: string = 'Left school early with guardian') => {
+    const stu = students.find(s => s.id === studentId);
+    if (!stu) return;
+    const today = new Date().toISOString().split('T')[0];
+    const nowIso = new Date().toISOString();
+    const assign = busAssignments.find(a => a.studentId === studentId);
+    const busId = assign?.busId || '';
+    const usesBus = Boolean(assign?.usesBus && busId);
+    const eveningTrip = busId
+      ? busTrips.find(t => t.busId === busId && t.tripDate === today && t.shift === 'evening')
+      : undefined;
+
+    setBusAttendance(prev => {
+      const existing = prev.find(r => r.studentId === studentId && r.attDate === today && r.shift === 'evening');
+      const nextRec: BusAttendanceRecord = {
+        id: existing?.id || `batt-early-${studentId}-${today}`,
+        tripId: eveningTrip?.id || existing?.tripId,
+        studentId,
+        busId,
+        attDate: today,
+        shift: 'evening',
+        status: 'left_early',
+        markedBy: currentUser.id,
+        markedByName: `${currentUser.fullName} (${currentUser.role.replace('_', ' ')})`,
+        markedAt: nowIso,
+        note
+      };
+      return existing
+        ? prev.map(r => (r.id === existing.id ? nextRec : r))
+        : [nextRec, ...prev];
+    });
+
+    const route = busRoutes.find(b => b.id === busId);
+    setNotifications(prev => [
+      {
+        id: `notif-early-p-${Date.now()}`,
+        userId: 'user-parent-01',
+        type: 'notice_published',
+        title: `Left Early Recorded: ${stu.fullName}`,
+        message: `${stu.fullName} (${stu.className}-${stu.sectionName}) was marked Left Early by ${currentUser.fullName}. ${usesBus ? `Synced to ${route?.busNumber || 'School Bus'} evening drop list.` : ''}`,
+        createdAt: nowIso
+      },
+      ...(usesBus
+        ? [
+            {
+              id: `notif-early-b-${Date.now() + 1}`,
+              userId: 'user-bus-01',
+              type: 'notice_published' as const,
+              title: `Left Early Alert (${route?.busNumber || 'Bus'})`,
+              message: `${stu.fullName} (${stu.className}-${stu.sectionName}) left school early (${note}). Moved to Left Early category for evening drop.`,
+              createdAt: nowIso
+            }
+          ]
+        : []),
+      ...prev
+    ]);
+
+    appendAuditLog(
+      'STUDENT_LEFT_EARLY',
+      'bus_attendance',
+      `${stu.fullName} (${stu.className}-${stu.sectionName}) marked Left Early by ${currentUser.fullName}${usesBus ? ` — synced to ${route?.busNumber}` : ''}.`,
+      studentId
+    );
+  };
+
   const resetDemoData = () => {
     Object.keys(localStorage)
       .filter(k => k.startsWith(STORAGE_PREFIX) || k.startsWith('campusly_'))
@@ -909,6 +1531,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const freshStudents = generateSyntheticStudents();
     const { invoices: freshInvoices, payments: freshPayments } = generateInitialInvoicesAndPayments(freshStudents);
+    const freshAssignments = generateInitialBusAssignments(freshStudents, INITIAL_BUS_ROUTES);
+    const { trips: freshTrips, attendance: freshAttendance } = generateInitialBusTripsAndAttendance(
+      freshStudents,
+      freshAssignments
+    );
 
     setSchoolSettings(INITIAL_SCHOOL_SETTINGS);
     setStudents(freshStudents);
@@ -924,6 +1551,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setPermissions(INITIAL_PERMISSIONS);
     setNoticeRules(INITIAL_NOTICE_RULES);
     setAuditLogs(INITIAL_AUDIT_LOGS);
+    setBusRoutes(INITIAL_BUS_ROUTES);
+    setBusAssignments(freshAssignments);
+    setBusTrips(freshTrips);
+    setBusAttendance(freshAttendance);
     setCurrentUser(DEMO_USERS.parent);
     setIsAuthenticated(true);
     setSelectedChildId('stu-05a-01');
@@ -964,6 +1595,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       noticeRules,
       facultyMatrix,
       auditLogs,
+      busRoutes,
+      busAssignments,
+      busTrips,
+      busAttendance,
       schoolSettings,
       feeStructures: INITIAL_FEE_STRUCTURES,
       selectedChildId,
@@ -991,6 +1626,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       createHomework,
       addStudentRemark,
       upsertStudentMark,
+      addBusRoute,
+      updateBusRoute,
+      assignStudentToBus,
+      toggleStudentBusFacility,
+      startBusTrip,
+      updateBusLivePosition,
+      completeBusTrip,
+      markBusAttendance,
+      bulkMarkStopDropped,
+      markStudentLeftEarly,
       resetDemoData
     }}>
       {children}

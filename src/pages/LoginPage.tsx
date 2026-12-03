@@ -15,6 +15,7 @@ import {
   Backpack,
   BookOpen,
   Building2,
+  Bus,
   Calendar,
   CheckCircle2,
   CreditCard,
@@ -37,7 +38,7 @@ import {
   X
 } from 'lucide-react';
 
-type PortalGroup = 'family' | 'teacher' | 'fee_dept' | 'leadership';
+type PortalGroup = 'family' | 'teacher' | 'fee_dept' | 'bus_staff' | 'leadership';
 
 interface HighlightItem {
   id: string;
@@ -80,6 +81,12 @@ const GROUP_CONFIG: Record<
     sampleId: 'fees@dpa.edu.in',
     hint: 'Accounts, Late Joiner Master & Analytics Access'
   },
+  bus_staff: {
+    label: 'Bus Staff',
+    placeholder: 'bus14@dpa.edu.in',
+    sampleId: 'bus14@dpa.edu.in',
+    hint: 'Bus Driver & Attendant Pickup / Drop Attendance Desk'
+  },
   leadership: {
     label: 'Admin / HOD',
     placeholder: 'principal@dpa.edu.in',
@@ -99,6 +106,7 @@ const QUICK_PERSONAS: Array<{
   { role: 'parent', label: 'Parent', subtitle: '2 Wards Linked', icon: <HeartHandshake className="w-3.5 h-3.5" /> },
   { role: 'teacher', label: 'Teacher', subtitle: 'Class 5-A / 5-B / 6-A', icon: <BookOpen className="w-3.5 h-3.5" /> },
   { role: 'fee_dept', label: 'Fee Dept', subtitle: 'Ledger & Bulk Dues', icon: <CreditCard className="w-3.5 h-3.5" /> },
+  { role: 'bus_staff', label: 'Bus Staff', subtitle: 'BUS-14 Attendance', icon: <Bus className="w-3.5 h-3.5" /> },
   { role: 'hod', subKey: 'hod', label: 'HOD 1–5', subtitle: 'Primary Wing', icon: <Users className="w-3.5 h-3.5" /> },
   { role: 'hod', subKey: 'hod_high', label: 'HOD 6–10', subtitle: 'High School', icon: <Building2 className="w-3.5 h-3.5" /> },
   { role: 'admin', label: 'Principal', subtitle: 'Full Control', icon: <GraduationCap className="w-3.5 h-3.5" /> }
@@ -348,9 +356,9 @@ export const LoginPage: React.FC = () => {
         </span>
       </div>
 
-      {/* 4-Group Segmented Spring Pill */}
-      <div className="grid grid-cols-4 gap-1 p-1 rounded-2xl bg-[#F3F6F4] border border-[#DCE3DF]">
-        {(['family', 'teacher', 'fee_dept', 'leadership'] as PortalGroup[]).map((group) => {
+      {/* 5-Group Segmented Spring Pill */}
+      <div className="grid grid-cols-2 sm:grid-cols-5 gap-1 p-1 rounded-2xl bg-[#F3F6F4] border border-[#DCE3DF]">
+        {(['family', 'teacher', 'fee_dept', 'bus_staff', 'leadership'] as PortalGroup[]).map((group) => {
           const active = portalGroup === group;
           return (
             <button
@@ -508,7 +516,7 @@ export const LoginPage: React.FC = () => {
             <Sparkles className="w-3.5 h-3.5 text-[#1A4F36]" />
             Quick 1-Click Role Sandbox
           </span>
-          <span>All 7 Roles</span>
+          <span>All 8 Roles</span>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">

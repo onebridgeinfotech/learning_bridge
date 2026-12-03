@@ -13,7 +13,8 @@ import {
   Building2,
   LogOut,
   School,
-  X
+  X,
+  Bus
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -34,9 +35,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen = false, onCloseMob
     students,
     isStudentInScope,
     schoolSettings,
+    busTrips,
     logout
   } = useAuth();
   const location = useLocation();
+  const today = new Date().toISOString().split('T')[0];
+  const liveBusesCount = busTrips.filter(t => t.tripDate === today && t.status === 'in_progress').length;
 
   const escalatedComplaintsCount = complaints.filter(c => {
     if (currentUser.role === 'hod') return c.status === 'escalated' && c.branch === currentUser.branch;
@@ -52,69 +56,88 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen = false, onCloseMob
 
   const unlinkedLateJoinersCount = students.filter(s => !s.feeMatched && isStudentInScope(s)).length;
 
-  const NAV_ITEMS = [
-    {
-      to: '/',
-      label: 'Overview',
-      icon: <LayoutDashboard className="w-4 h-4 shrink-0" />,
-      visible: true
-    },
-    {
-      to: '/academics',
-      label: currentUser.role === 'teacher' ? 'Academics & Action' : 'Homework & Exams',
-      icon: <BookOpenCheck className="w-4 h-4 shrink-0" />,
-      badge: pendingHomeworkCount > 0 ? `${pendingHomeworkCount}` : null,
-      visible: currentUser.role === 'student' || currentUser.role === 'parent' || currentUser.role === 'teacher' || currentUser.role === 'hod' || currentUser.role === 'admin'
-    },
-    {
-      to: '/students',
-      label: currentUser.role === 'parent' ? 'Linked Wards' : (currentUser.role === 'student' ? 'My Profile' : 'Students & Match'),
-      icon: <Users className="w-4 h-4 shrink-0" />,
-      badge: (currentUser.role === 'teacher' || currentUser.role === 'fee_dept' || currentUser.role === 'admin') && unlinkedLateJoinersCount > 0
-        ? `${unlinkedLateJoinersCount}`
-        : null,
-      visible: hasPermission('students', 'view')
-    },
-    {
-      to: '/faculty',
-      label: 'Branch Faculty',
-      icon: <Building2 className="w-4 h-4 shrink-0" />,
-      badge: currentUser.role === 'hod' ? (currentUser.branch || 'Primary') : null,
-      visible: currentUser.role === 'hod' || currentUser.role === 'admin'
-    },
-    {
-      to: '/fees',
-      label: currentUser.role === 'parent' || currentUser.role === 'student' ? 'Fees & Receipts' : 'Fee Ledger',
-      icon: <CreditCard className="w-4 h-4 shrink-0" />,
-      visible: hasPermission('invoices', 'view') || currentUser.role === 'fee_dept'
-    },
-    {
-      to: '/notices',
-      label: 'Notice Board',
-      icon: <BellRing className="w-4 h-4 shrink-0" />,
-      badge: unreadNoticesCount > 0 ? `${unreadNoticesCount}` : null,
-      visible: hasPermission('notices', 'view')
-    },
-    {
-      to: '/complaints',
-      label: currentUser.role === 'parent' ? 'HOD Complaints' : 'Helpdesk SLA',
-      icon: <MessageSquareWarning className="w-4 h-4 shrink-0" />,
-      badge: (currentUser.role === 'admin' || currentUser.role === 'hod') && escalatedComplaintsCount > 0 ? `${escalatedComplaintsCount}` : null,
-      visible: hasPermission('complaints', 'view')
-    },
-    {
-      to: '/settings',
-      label: 'Admin Settings',
-      icon: <Settings className="w-4 h-4 shrink-0" />,
-      visible: currentUser.role === 'admin'
-    }
-  ];
+  const NAV_ITEMS =
+    currentUser.role === 'bus_staff'
+      ? [
+          {
+            to: '/bus',
+            label: 'Bus Attendance & Trip',
+            icon: <Bus className="w-4 h-4 shrink-0" />,
+            badge: liveBusesCount > 0 ? 'LIVE' : null,
+            visible: true
+          }
+        ]
+      : [
+          {
+            to: '/',
+            label: 'Overview',
+            icon: <LayoutDashboard className="w-4 h-4 shrink-0" />,
+            visible: true
+          },
+          {
+            to: '/bus',
+            label: 'Bus & Tracking',
+            icon: <Bus className="w-4 h-4 shrink-0" />,
+            badge: liveBusesCount > 0 ? `${liveBusesCount} Live` : null,
+            visible: hasPermission('bus', 'view')
+          },
+          {
+            to: '/academics',
+            label: currentUser.role === 'teacher' ? 'Classwork & Marks' : 'Homework & Exams',
+            icon: <BookOpenCheck className="w-4 h-4 shrink-0" />,
+            badge: pendingHomeworkCount > 0 ? `${pendingHomeworkCount}` : null,
+            visible: currentUser.role === 'student' || currentUser.role === 'parent' || currentUser.role === 'teacher' || currentUser.role === 'hod' || currentUser.role === 'admin'
+          },
+          {
+            to: '/students',
+            label: currentUser.role === 'parent' ? 'My Children' : (currentUser.role === 'student' ? 'My Profile' : 'Students & Admissions'),
+            icon: <Users className="w-4 h-4 shrink-0" />,
+            badge: (currentUser.role === 'teacher' || currentUser.role === 'fee_dept' || currentUser.role === 'admin') && unlinkedLateJoinersCount > 0
+              ? `${unlinkedLateJoinersCount}`
+              : null,
+            visible: hasPermission('students', 'view')
+          },
+          {
+            to: '/faculty',
+            label: 'Classes & Teachers',
+            icon: <Building2 className="w-4 h-4 shrink-0" />,
+            badge: currentUser.role === 'hod' ? (currentUser.branch || 'Primary') : null,
+            visible: currentUser.role === 'hod' || currentUser.role === 'admin'
+          },
+          {
+            to: '/fees',
+            label: currentUser.role === 'parent' || currentUser.role === 'student' ? 'Fees & Receipts' : 'Fee Collection',
+            icon: <CreditCard className="w-4 h-4 shrink-0" />,
+            visible: hasPermission('invoices', 'view') || currentUser.role === 'fee_dept'
+          },
+          {
+            to: '/notices',
+            label: 'Notices & Messages',
+            icon: <BellRing className="w-4 h-4 shrink-0" />,
+            badge: unreadNoticesCount > 0 ? `${unreadNoticesCount}` : null,
+            visible: hasPermission('notices', 'view')
+          },
+          {
+            to: '/complaints',
+            label: 'Help & Complaints',
+            icon: <MessageSquareWarning className="w-4 h-4 shrink-0" />,
+            badge: (currentUser.role === 'admin' || currentUser.role === 'hod') && escalatedComplaintsCount > 0 ? `${escalatedComplaintsCount}` : null,
+            visible: hasPermission('complaints', 'view')
+          },
+          {
+            to: '/settings',
+            label: 'School Settings',
+            icon: <Settings className="w-4 h-4 shrink-0" />,
+            visible: currentUser.role === 'admin'
+          }
+        ];
 
   const roleScopeTitle = () => {
     if (currentUser.role === 'admin') return 'Main Administrator';
     if (currentUser.role === 'hod') return `${currentUser.branch} Wing Head`;
     if (currentUser.role === 'teacher') return `Class Teacher • ${currentUser.classTeacherSection}`;
     if (currentUser.role === 'fee_dept') return 'Fee Accounts Desk';
+    if (currentUser.role === 'bus_staff') return 'Bus Driver & Attendant';
     if (currentUser.role === 'parent') return 'Parent Companion';
     return 'Student • Read-Only';
   };

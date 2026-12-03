@@ -1,4 +1,4 @@
-export type AppRole = 'admin' | 'hod' | 'teacher' | 'fee_dept' | 'parent' | 'student';
+export type AppRole = 'admin' | 'hod' | 'teacher' | 'fee_dept' | 'parent' | 'student' | 'bus_staff';
 
 export interface UserProfile {
   id: string;
@@ -16,6 +16,7 @@ export interface UserProfile {
   classTeacherSection?: string; // e.g. 'Class 5-A'
   childrenIds?: string[]; // For parent role
   linkedStudentId?: string; // For student portal role
+  assignedBusId?: string; // For bus_staff role
 }
 
 export interface SchoolSettings {
@@ -56,6 +57,7 @@ export interface Student {
   classTeacherPhone: string;
   active: boolean;
   feeMatched: boolean;
+  usesBus?: boolean;
   isLateJoiner?: boolean;
   joinedOn?: string;
   attendancePct: number;
@@ -105,6 +107,8 @@ export interface Invoice {
   paidAmount: number;
   balanceAmount: number;
   status: 'paid' | 'partial' | 'due' | 'overdue';
+  includesTransport?: boolean;
+  transportFeeAmount?: number;
   dueDate: string;
   createdAt: string;
 }
@@ -294,4 +298,77 @@ export interface AuditLogEntry {
   targetId?: string;
   details: string;
   createdAt: string;
+}
+
+export type BusTripShift = 'morning' | 'evening';
+export type BusTripStatus = 'scheduled' | 'in_progress' | 'completed' | 'cancelled';
+export type BusAttendanceStatus = 'pending' | 'boarded' | 'dropped' | 'absent' | 'left_early';
+
+export interface BusStop {
+  id: string;
+  busId: string;
+  stopOrder: number;
+  stopName: string;
+  pickupTime: string;
+  dropTime: string;
+  lat: number;
+  lng: number;
+}
+
+export interface BusRoute {
+  id: string;
+  busNumber: string;
+  registrationNo: string;
+  routeName: string;
+  capacity: number;
+  driverName: string;
+  driverPhone: string;
+  attendantProfileId?: string;
+  attendantName: string;
+  attendantPhone: string;
+  annualFee: number;
+  active: boolean;
+  stops: BusStop[];
+}
+
+export interface StudentBusAssignment {
+  id: string;
+  studentId: string;
+  busId: string | null;
+  stopId: string | null;
+  usesBus: boolean;
+  optedOutAt?: string;
+  optOutReason?: string;
+  updatedBy?: string;
+  updatedAt: string;
+}
+
+export interface BusTrip {
+  id: string;
+  busId: string;
+  tripDate: string;
+  shift: BusTripShift;
+  status: BusTripStatus;
+  startedBy?: string;
+  startedAt?: string;
+  endedAt?: string;
+  lastLat?: number;
+  lastLng?: number;
+  lastSpeedKmh?: number;
+  lastHeading?: number;
+  lastPingAt?: string;
+}
+
+export interface BusAttendanceRecord {
+  id: string;
+  tripId?: string;
+  studentId: string;
+  busId: string;
+  attDate: string;
+  shift: BusTripShift;
+  status: BusAttendanceStatus;
+  markedBy: string;
+  markedByName: string;
+  markedAt: string;
+  note?: string;
 }

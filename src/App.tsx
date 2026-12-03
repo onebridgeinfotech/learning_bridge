@@ -14,9 +14,10 @@ import { NoticesPage } from './pages/NoticesPage';
 import { ComplaintsPage } from './pages/ComplaintsPage';
 import { BranchMatrixPage } from './pages/BranchMatrixPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { BusPage } from './pages/BusPage';
 
 const WorkspaceLayout: React.FC = () => {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, currentUser } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   if (!isAuthenticated) {
@@ -35,7 +36,8 @@ const WorkspaceLayout: React.FC = () => {
 
         <main className="flex-1 w-full max-w-[1320px] mx-auto p-4 sm:p-6 lg:p-8 pb-20">
           <Routes>
-            <Route path="/" element={<DashboardPage />} />
+            <Route path="/" element={currentUser.role === 'bus_staff' ? <BusPage /> : <DashboardPage />} />
+            <Route path="/bus" element={<BusPage />} />
             <Route path="/academics" element={<AcademicsPage />} />
             <Route path="/students" element={<StudentsPage />} />
             <Route path="/faculty" element={<BranchMatrixPage />} />

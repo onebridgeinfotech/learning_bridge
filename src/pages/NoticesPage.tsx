@@ -145,166 +145,236 @@ export const NoticesPage: React.FC = () => {
   };
 
   const canReplyNotice = currentUser.role !== 'student';
+  const selectedNotice = scopedNotices.find(n => n.id === activeNoticeId) || scopedNotices[0] || null;
 
   return (
     <div className="space-y-6 text-left">
-      <div className="halden-graphite-panel p-6 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-[#163829] text-white">
-              Notice Board
-            </span>
-            <span className="text-xs text-white/80 font-medium">Scoped Audience Delivery</span>
+      {/* Unboxed Architectural Title Row */}
+      <div className="space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="px-2.5 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider bg-[#163829] text-[#F1ECE3]">
+                Notices &amp; Inbox
+              </span>
+              <span className="text-xs text-[#58635D] font-medium tabular-nums">
+                {scopedNotices.length} {scopedNotices.length === 1 ? 'message' : 'messages'} in your inbox
+              </span>
+            </div>
+            <h1 className="text-2xl font-bold text-[#111915] tracking-tight">
+              Notices, Special Classes &amp; Direct Messages
+            </h1>
+            <p className="text-xs sm:text-sm text-[#58635D]">
+              Read announcements sent to your class or role, and reply directly to teachers or staff in private.
+            </p>
           </div>
-          <h1 className="text-2xl font-extrabold text-[#FFFFFF] mt-1.5 tracking-tight">
-            School Notices, Special Classes & Mentions
-          </h1>
-          <p className="text-xs text-white/75 mt-1">
-            Only announcements addressed to your scope appear here. Private parent-staff reply threads supported.
-          </p>
+
+          {hasPermission('notices', 'create') && (
+            <button
+              type="button"
+              onClick={handleOpenCreate}
+              className="btn-tactile h-10 px-4 rounded-xl text-xs font-semibold text-white bg-[#163829] hover:bg-[#214E3A] flex items-center gap-2 cursor-pointer shrink-0"
+            >
+              <PlusCircle className="w-4 h-4 text-[#F1ECE3]" />
+              <span>Write Notice / Message</span>
+            </button>
+          )}
         </div>
 
-        {hasPermission('notices', 'create') && (
-          <motion.button
-            whileTap={{ scale: 0.96 }}
-            onClick={handleOpenCreate}
-            className="px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-[#163829] hover:bg-[#214E3A] shadow-md flex items-center gap-2 cursor-pointer"
-          >
-            <PlusCircle className="w-4 h-4" />
-            <span>Publish Notice</span>
-          </motion.button>
-        )}
-      </div>
-
-      <div className="flex flex-wrap items-center gap-2">
-        {['All', 'Special Class', 'Academic', 'Events', 'Fee Alert', 'Private Mention'].map(cat => (
-          <button
-            key={cat}
-            onClick={() => setCategoryFilter(cat)}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer border ${
-              categoryFilter === cat
-                ? 'bg-[#12291F] text-white border-[#12291F]'
-                : 'bg-[#FFFFFF] text-[#58635D] border-[#E5E7E4] hover:bg-[#F5F6F4]'
-            }`}
-          >
-            {cat}
-          </button>
-        ))}
-      </div>
-
-      <div className="space-y-4">
-        {scopedNotices.length === 0 ? (
-          <div className="halden-surface p-10 rounded-2xl text-center text-[#58635D] text-sm">
-            No notices match this filter in your scope.
-          </div>
-        ) : (
-          scopedNotices.map(notice => {
-            const isExpanded = activeNoticeId === notice.id;
+        {/* Clean Underline Category Filter Strip */}
+        <div className="border-b border-[#E5E7E4] flex items-center gap-5 overflow-x-auto">
+          {['All', 'Special Class', 'Academic', 'Events', 'Fee Alert', 'Private Mention'].map(cat => {
+            const active = categoryFilter === cat;
             return (
-              <div
-                key={notice.id}
-                onClick={() => markNoticeRead(notice.id)}
-                className={`halden-surface p-6 rounded-2xl border transition-colors text-left space-y-3 ${
-                  notice.pinned ? 'border-[#163829]/50' : 'border-[#E5E7E4]'
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setCategoryFilter(cat)}
+                className={`relative pb-3 text-xs sm:text-[13px] whitespace-nowrap cursor-pointer transition-colors ${
+                  active ? 'font-bold text-[#12291F]' : 'font-medium text-[#58635D] hover:text-[#111915]'
                 }`}
               >
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E7E4] pb-3">
-                  <div className="flex flex-wrap items-center gap-2">
-                    {notice.pinned && (
-                      <span className="px-2 py-0.5 rounded bg-[#163829] text-white text-[10px] font-bold flex items-center gap-1">
-                        <Pin className="w-3 h-3" />
-                        <span>PINNED</span>
+                {cat}
+                {active && <span className="absolute inset-x-0 bottom-0 h-0.5 bg-[#163829] rounded-full" />}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Two-Pane Inbox Layout (List Left + Reader/Reply Right) */}
+      {scopedNotices.length === 0 ? (
+        <div className="halden-surface p-12 rounded-2xl text-center text-[#58635D] text-sm">
+          No notices found under &ldquo;{categoryFilter}&rdquo;.
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          {/* Left 5 Cols: Scannable Inbox List */}
+          <div className="lg:col-span-5 halden-surface rounded-2xl overflow-hidden divide-y divide-[#ECEEEB] max-h-[640px] overflow-y-auto">
+            {scopedNotices.map(notice => {
+              const isSelected = selectedNotice?.id === notice.id;
+              return (
+                <button
+                  key={notice.id}
+                  type="button"
+                  onClick={() => {
+                    setActiveNoticeId(notice.id);
+                    markNoticeRead(notice.id);
+                  }}
+                  className={`w-full text-left p-4 transition-colors cursor-pointer block ${
+                    isSelected
+                      ? 'bg-[#F1ECE3] text-[#111915]'
+                      : 'bg-white hover:bg-[#F5F6F4]'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      {!notice.isReadByCurrentUser && (
+                        <span className="w-2 h-2 rounded-full bg-[#163829] shrink-0" title="Unread" />
+                      )}
+                      <span className={`px-2 py-0.5 rounded-md text-[10px] font-semibold shrink-0 ${
+                        notice.category === 'Fee Alert'
+                          ? 'bg-[#FFEDEA] text-[#831C1E]'
+                          : notice.category === 'Special Class'
+                          ? 'bg-[#DCFAE5] text-[#04250E]'
+                          : 'bg-[#F5F6F4] text-[#111915] border border-[#E5E7E4]'
+                      }`}>
+                        {notice.category}
                       </span>
-                    )}
-                    <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
-                      notice.category === 'Special Class' ? 'bg-[#163829]/10 text-[#163829]' :
-                      notice.category === 'Fee Alert' ? 'bg-rose-700 text-white' :
-                      'bg-[#12291F] text-white'
-                    }`}>
-                      {notice.category}
-                    </span>
-                    <span className="text-xs text-[#58635D]">
-                      Audience: <strong className="text-[#12291F]">{notice.audienceTargetName}</strong>
-                    </span>
-                  </div>
-
-                  <div className="flex items-center gap-3 text-[11px] text-[#58635D] tabular-nums">
-                    <span className="flex items-center gap-1">
-                      <Eye className="w-3.5 h-3.5 text-[#163829]" />
-                      <span>{notice.readCount} Reads</span>
-                    </span>
-                    <span>{new Date(notice.createdAt).toLocaleDateString('en-IN', { month: 'short', day: 'numeric' })}</span>
-                  </div>
-                </div>
-
-                <div>
-                  <h2 className="text-base font-extrabold text-[#12291F]">{notice.title}</h2>
-                  <p className="text-xs text-[#58635D] mt-2 leading-relaxed whitespace-pre-line">{notice.body}</p>
-                  <div className="mt-2.5 text-[11px] text-[#58635D]">
-                    Issued by <strong className="text-[#12291F]">{notice.authorName}</strong>
-                  </div>
-                </div>
-
-                <div className="pt-2 border-t border-[#E5E7E4] flex items-center justify-between">
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setActiveNoticeId(isExpanded ? null : notice.id);
-                    }}
-                    className="text-xs font-bold text-[#163829] hover:underline flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <MessageSquare className="w-3.5 h-3.5" />
-                    <span>{notice.replies?.length || 0} Private Replies</span>
-                  </button>
-                </div>
-
-                {isExpanded && (
-                  <div className="p-4 rounded-xl bg-[#F5F6F4]/60 border border-[#E5E7E4] space-y-3">
-                    <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
-                      {notice.replies?.length === 0 ? (
-                        <p className="text-xs text-[#58635D] italic">No private questions yet.</p>
-                      ) : (
-                        notice.replies?.map(rep => (
-                          <div key={rep.id} className="p-2.5 rounded-lg bg-[#FFFFFF] border border-[#E5E7E4] text-xs">
-                            <div className="flex items-center justify-between font-bold text-[#12291F]">
-                              <span>{rep.authorName}</span>
-                              <span className="text-[10px] text-[#58635D] tabular-nums">
-                                {new Date(rep.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                              </span>
-                            </div>
-                            <p className="text-[#58635D] mt-1">{rep.body}</p>
-                          </div>
-                        ))
+                      {notice.pinned && (
+                        <span className="text-[10px] font-semibold text-[#163829] inline-flex items-center gap-0.5 shrink-0">
+                          <Pin className="w-2.5 h-2.5" />
+                          Pinned
+                        </span>
                       )}
                     </div>
+                    <span className="text-[11px] text-[#58635D] tabular-nums shrink-0">
+                      {new Date(notice.createdAt).toLocaleDateString('en-IN', { month: 'short', day: 'numeric' })}
+                    </span>
+                  </div>
 
-                    {canReplyNotice && (
-                      <div className="flex gap-2 pt-2">
-                        <input
-                          type="text"
-                          placeholder="Write a private inquiry or clarification..."
-                          value={replyText}
-                          onChange={(e) => setReplyText(e.target.value)}
-                          onKeyDown={(e) => e.key === 'Enter' && handleSendReply(notice.id)}
-                          className="flex-1 px-3 py-2 rounded-xl text-xs bg-[#FFFFFF] border border-[#E5E7E4] text-[#12291F] placeholder-[#58635D] focus:outline-none focus:border-[#163829]"
-                        />
-                        <motion.button
-                          whileTap={{ scale: 0.96 }}
-                          onClick={() => handleSendReply(notice.id)}
-                          className="px-3.5 py-2 rounded-xl bg-[#163829] hover:bg-[#12291F] text-white text-xs font-bold flex items-center gap-1 cursor-pointer"
-                        >
-                          <Send className="w-3.5 h-3.5" />
-                          <span>Reply</span>
-                        </motion.button>
-                      </div>
+                  <h2 className="text-xs sm:text-sm font-bold text-[#111915] mt-1.5 line-clamp-1">
+                    {notice.title}
+                  </h2>
+                  <p className="text-xs text-[#58635D] mt-0.5 line-clamp-1">
+                    {notice.body}
+                  </p>
+                  <div className="mt-2 flex items-center justify-between text-[11px] text-[#58635D]">
+                    <span className="truncate">{notice.audienceTargetName}</span>
+                    {(notice.replies?.length || 0) > 0 && (
+                      <span className="font-semibold text-[#163829] inline-flex items-center gap-1 shrink-0 ml-2">
+                        <MessageSquare className="w-3 h-3" />
+                        {notice.replies?.length}
+                      </span>
                     )}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Right 7 Cols: Open Notice + Inline Private Reply Thread */}
+          {selectedNotice && (
+            <div className="lg:col-span-7 halden-surface rounded-2xl p-6 space-y-5">
+              <div className="border-b border-[#E5E7E4] pb-4 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className={`px-2.5 py-0.5 rounded-md text-[11px] font-semibold ${
+                      selectedNotice.category === 'Fee Alert'
+                        ? 'bg-[#FFEDEA] text-[#831C1E]'
+                        : selectedNotice.category === 'Special Class'
+                        ? 'bg-[#DCFAE5] text-[#04250E]'
+                        : 'bg-[#F1ECE3] border border-[#DCD2C0] text-[#12291F]'
+                    }`}>
+                      {selectedNotice.category}
+                    </span>
+                    <span className="text-xs text-[#58635D]">
+                      To: <strong className="text-[#111915]">{selectedNotice.audienceTargetName}</strong>
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-3 text-xs text-[#58635D] tabular-nums">
+                    <span className="inline-flex items-center gap-1">
+                      <Eye className="w-3.5 h-3.5 text-[#163829]" />
+                      {selectedNotice.readCount} read
+                    </span>
+                    <span>
+                      {new Date(selectedNotice.createdAt).toLocaleDateString('en-IN', {
+                        month: 'short',
+                        day: 'numeric',
+                        year: 'numeric'
+                      })}
+                    </span>
+                  </div>
+                </div>
+
+                <h2 className="text-lg sm:text-xl font-bold text-[#111915]">
+                  {selectedNotice.title}
+                </h2>
+                <p className="text-xs text-[#58635D]">
+                  Sent by <strong className="text-[#111915]">{selectedNotice.authorName}</strong>
+                </p>
+              </div>
+
+              <div className="text-sm text-[#111915] leading-relaxed whitespace-pre-line">
+                {selectedNotice.body}
+              </div>
+
+              {/* Inline Private Replies Thread */}
+              <div className="pt-4 border-t border-[#E5E7E4] space-y-3">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-xs font-bold text-[#111915] flex items-center gap-1.5">
+                    <MessageSquare className="w-3.5 h-3.5 text-[#163829]" />
+                    <span>Private Replies ({selectedNotice.replies?.length || 0})</span>
+                  </h3>
+                  <span className="text-[11px] text-[#58635D]">Only visible between sender &amp; respondent</span>
+                </div>
+
+                <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+                  {(!selectedNotice.replies || selectedNotice.replies.length === 0) ? (
+                    <div className="p-4 rounded-xl bg-[#F5F6F4] border border-dashed border-[#E5E7E4] text-xs text-[#58635D] text-center">
+                      No questions or replies on this notice yet.
+                    </div>
+                  ) : (
+                    selectedNotice.replies.map(rep => (
+                      <div key={rep.id} className="p-3 rounded-xl bg-[#F5F6F4] border border-[#E5E7E4] text-xs">
+                        <div className="flex items-center justify-between font-semibold text-[#111915]">
+                          <span>{rep.authorName}</span>
+                          <span className="text-[11px] text-[#58635D] tabular-nums">
+                            {new Date(rep.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                          </span>
+                        </div>
+                        <p className="text-[#58635D] mt-1 leading-relaxed">{rep.body}</p>
+                      </div>
+                    ))
+                  )}
+                </div>
+
+                {canReplyNotice && (
+                  <div className="flex gap-2 pt-1">
+                    <input
+                      type="text"
+                      placeholder="Write a private reply or follow-up question..."
+                      value={replyText}
+                      onChange={(e) => setReplyText(e.target.value)}
+                      onKeyDown={(e) => e.key === 'Enter' && handleSendReply(selectedNotice.id)}
+                      className="flex-1 h-10 px-3.5 rounded-xl text-xs bg-white border border-[#D1D5DB] text-[#111915] placeholder-[#58635D] focus:outline-none focus:border-[#163829]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleSendReply(selectedNotice.id)}
+                      className="btn-tactile h-10 px-4 rounded-xl bg-[#163829] hover:bg-[#214E3A] text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer shrink-0"
+                    >
+                      <Send className="w-3.5 h-3.5" />
+                      <span>Reply</span>
+                    </button>
                   </div>
                 )}
               </div>
-            );
-          })
-        )}
-      </div>
+            </div>
+          )}
+        </div>
+      )}
 
       <AnimatePresence>
         {isCreateModalOpen && (
@@ -312,27 +382,28 @@ export const NoticesPage: React.FC = () => {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-[#12291F]/45 backdrop-blur-sm p-4"
+            transition={{ duration: 0.15 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[#12291F]/40 p-4"
             onClick={() => setIsCreateModalOpen(false)}
           >
             <motion.div
-              initial={{ scale: 0.96, opacity: 0, y: 10 }}
-              animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.96, opacity: 0, y: 10 }}
-              transition={{ type: 'spring', stiffness: 360, damping: 28 }}
+              initial={{ scale: 0.98, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.98, opacity: 0 }}
+              transition={{ duration: 0.15 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-lg bg-[#FFFFFF] p-6 rounded-2xl border border-[#E5E7E4] shadow-2xl space-y-4"
+              className="w-full max-w-lg bg-white p-6 rounded-2xl border border-[#E5E7E4] shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto"
             >
               <div className="flex items-center justify-between border-b border-[#E5E7E4] pb-3">
                 <div>
-                  <span className="text-[10px] text-[#163829] uppercase font-extrabold tracking-wider">
-                    Scoped Notice Composer
-                  </span>
-                  <h3 className="text-base font-extrabold text-[#12291F]">Publish Announcement or Private Mention</h3>
+                  <span className="text-xs font-semibold text-[#163829]">Notice &amp; Direct Message</span>
+                  <h3 className="text-base font-bold text-[#111915]">Send Notice or Message Student</h3>
                 </div>
                 <button
+                  type="button"
                   onClick={() => setIsCreateModalOpen(false)}
-                  className="text-[#58635D] hover:text-[#12291F] p-1.5 rounded-lg bg-[#F5F6F4] cursor-pointer"
+                  aria-label="Close composer"
+                  className="text-[#58635D] hover:text-[#111915] p-1.5 rounded-lg bg-[#F5F6F4] cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -340,69 +411,69 @@ export const NoticesPage: React.FC = () => {
 
               <form onSubmit={handleCreateNotice} className="space-y-3 text-xs">
                 {formError && (
-                  <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 font-semibold">
+                  <div className="p-2.5 rounded-lg bg-[#FFEDEA] border border-rose-200 text-[#831C1E] font-semibold">
                     {formError}
                   </div>
                 )}
 
                 <div>
-                  <label className="block text-[#12291F] font-bold mb-1">Notice Title</label>
+                  <label className="block text-[#111915] font-semibold mb-1.5">Subject / Title</label>
                   <input
                     type="text"
-                    placeholder="e.g. Tomorrow Special Class or Private Fee Reminder"
+                    placeholder="e.g. Tomorrow Extra Maths Class or Fee Reminder"
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-white border border-[#E5E7E4] text-[#12291F] focus:outline-none focus:border-[#163829]"
+                    className="w-full h-10 px-3 rounded-xl bg-white border border-[#D1D5DB] text-[#111915] focus:outline-none focus:border-[#163829]"
                     required
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[#12291F] font-bold mb-1">Category</label>
+                    <label className="block text-[#111915] font-semibold mb-1.5">Category</label>
                     <select
                       value={category}
                       onChange={(e) => setCategory(e.target.value as any)}
-                      className="w-full px-3 py-2 rounded-xl bg-white border border-[#E5E7E4] text-[#12291F] font-semibold focus:outline-none focus:border-[#163829]"
+                      className="w-full h-10 px-3 rounded-xl bg-white border border-[#D1D5DB] text-[#111915] font-medium focus:outline-none focus:border-[#163829]"
                     >
                       <option value="General">General</option>
                       <option value="Special Class">Special Class</option>
                       <option value="Academic">Academic</option>
-                      <option value="Events">Events & Trips</option>
+                      <option value="Events">Events &amp; Trips</option>
                       <option value="Fee Alert">Fee Alert</option>
-                      <option value="Private Mention">Private Mention</option>
+                      <option value="Private Mention">Direct Student Message</option>
                     </select>
                   </div>
 
                   <div>
-                    <label className="block text-[#12291F] font-bold mb-1">Target Audience</label>
+                    <label className="block text-[#111915] font-semibold mb-1.5">Send To</label>
                     <select
                       value={audienceType}
                       onChange={(e) => setAudienceType(e.target.value as any)}
-                      className="w-full px-3 py-2 rounded-xl bg-white border border-[#E5E7E4] text-[#12291F] font-semibold focus:outline-none focus:border-[#163829]"
+                      className="w-full h-10 px-3 rounded-xl bg-white border border-[#D1D5DB] text-[#111915] font-medium focus:outline-none focus:border-[#163829]"
                     >
                       {isAudienceAllowed('school') && <option value="school">Whole School (All)</option>}
-                      {isAudienceAllowed('managements') && <option value="managements">All Managements (Teachers, HODs &amp; Fee Dept)</option>}
+                      {isAudienceAllowed('managements') && <option value="managements">All Staff (Teachers, HODs &amp; Fee Office)</option>}
                       {isAudienceAllowed('hods') && <option value="hods">Wing HODs Only (Primary &amp; High School)</option>}
-                      {isAudienceAllowed('fee_dept') && <option value="fee_dept">Fee Management Dept Only</option>}
-                      {isAudienceAllowed('branch') && <option value="branch">My Branch Wing</option>}
-                      {isAudienceAllowed('parents_of_class') && <option value="parents_of_class">Specific Class (Parents Only)</option>}
-                      {isAudienceAllowed('teachers_of_class') && <option value="teachers_of_class">Specific Class (Teachers Only)</option>}
-                      {isAudienceAllowed('class') && <option value="class">Specific Class (All)</option>}
-                      {isAudienceAllowed('section') && <option value="section">Assigned Section</option>}
+                      {isAudienceAllowed('fee_dept') && <option value="fee_dept">Fee Office Only</option>}
+                      {isAudienceAllowed('branch') && <option value="branch">My Wing (All Classes)</option>}
+                      {isAudienceAllowed('parents_of_class') && <option value="parents_of_class">Specific Class — Parents Only</option>}
+                      {isAudienceAllowed('teachers_of_class') && <option value="teachers_of_class">Specific Class — Teachers Only</option>}
+                      {isAudienceAllowed('class') && <option value="class">Specific Class — Parents &amp; Teachers</option>}
+                      {isAudienceAllowed('section') && <option value="section">My Assigned Section</option>}
                       {isAudienceAllowed('teachers') && <option value="teachers">Teachers Only</option>}
-                      {isAudienceAllowed('user') && <option value="user">Direct Connect: Specific Student &amp; Parent</option>}
+                      {isAudienceAllowed('user') && <option value="user">One Student &amp; Their Parent (Direct)</option>}
                     </select>
                   </div>
                 </div>
 
                 {audienceType === 'section' && (
                   <div>
-                    <label className="block text-[#12291F] font-bold mb-1">Select Section</label>
+                    <label className="block text-[#111915] font-semibold mb-1.5">Select Section</label>
                     <select
                       value={targetSectionKey}
                       onChange={(e) => setTargetSectionKey(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl bg-white border border-[#E5E7E4] text-[#12291F] font-semibold"
+                      className="w-full h-10 px-3 rounded-xl bg-white border border-[#D1D5DB] text-[#111915] font-medium"
                     >
                       {(currentUser.assignedSections || ['Class 5-A', 'Class 5-B', 'Class 6-A']).map(sec => (
                         <option key={sec} value={sec}>{sec}</option>
@@ -413,11 +484,11 @@ export const NoticesPage: React.FC = () => {
 
                 {(audienceType === 'class' || audienceType === 'parents_of_class' || audienceType === 'teachers_of_class') && (
                   <div>
-                    <label className="block text-[#12291F] font-bold mb-1">Select Class</label>
+                    <label className="block text-[#111915] font-semibold mb-1.5">Select Class</label>
                     <select
                       value={targetClassName}
                       onChange={(e) => setTargetClassName(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl bg-white border border-[#E5E7E4] text-[#12291F] font-semibold"
+                      className="w-full h-10 px-3 rounded-xl bg-white border border-[#D1D5DB] text-[#111915] font-medium"
                     >
                       {['Class 1', 'Class 2', 'Class 3', 'Class 4', 'Class 5', 'Class 6', 'Class 7', 'Class 8', 'Class 9', 'Class 10']
                         .filter(c => {
@@ -431,17 +502,17 @@ export const NoticesPage: React.FC = () => {
                 )}
 
                 {audienceType === 'user' && (
-                  <div className="p-3 rounded-xl bg-[#F5F6F4]/65 border border-[#E5E7E4] space-y-2.5">
-                    <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#163829]">
-                      Direct Connect: Class &rarr; Section &rarr; Student
+                  <div className="p-3.5 rounded-xl bg-[#F1ECE3] border border-[#DCD2C0] space-y-3">
+                    <p className="text-xs font-bold text-[#12291F]">
+                      Pick Class, Section, and Student
                     </p>
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-2 gap-2.5">
                       <div>
-                        <label className="block text-[#12291F] font-bold mb-1">Class</label>
+                        <label className="block text-[#111915] font-semibold mb-1">Class</label>
                         <select
                           value={directClass}
                           onChange={(e) => syncDirectSelection(e.target.value, directSection)}
-                          className="w-full px-2.5 py-2 rounded-lg bg-white border border-[#E5E7E4] text-[#12291F] font-semibold"
+                          className="w-full h-9 px-2.5 rounded-lg bg-white border border-[#D1D5DB] text-[#111915] font-medium"
                         >
                           {availableDirectClasses.map(c => (
                             <option key={c} value={c}>{c}</option>
@@ -449,11 +520,11 @@ export const NoticesPage: React.FC = () => {
                         </select>
                       </div>
                       <div>
-                        <label className="block text-[#12291F] font-bold mb-1">Section</label>
+                        <label className="block text-[#111915] font-semibold mb-1">Section</label>
                         <select
                           value={directSection}
                           onChange={(e) => syncDirectSelection(directClass, e.target.value)}
-                          className="w-full px-2.5 py-2 rounded-lg bg-white border border-[#E5E7E4] text-[#12291F] font-semibold"
+                          className="w-full h-9 px-2.5 rounded-lg bg-white border border-[#D1D5DB] text-[#111915] font-medium"
                         >
                           {SECTIONS.map(sec => (
                             <option key={sec} value={sec}>Section {sec}</option>
@@ -462,13 +533,13 @@ export const NoticesPage: React.FC = () => {
                       </div>
                     </div>
                     <div>
-                      <label className="block text-[#12291F] font-bold mb-1">
+                      <label className="block text-[#111915] font-semibold mb-1">
                         Student in {directClass}-{directSection} ({directSectionStudents.length})
                       </label>
                       <select
                         value={directSectionStudents.some(s => s.id === targetStudentId) ? targetStudentId : (directSectionStudents[0]?.id || '')}
                         onChange={(e) => setTargetStudentId(e.target.value)}
-                        className="w-full px-3 py-2 rounded-xl bg-white border border-[#E5E7E4] text-[#12291F] font-semibold"
+                        className="w-full h-9 px-3 rounded-lg bg-white border border-[#D1D5DB] text-[#111915] font-medium"
                       >
                         {directSectionStudents.map(s => (
                           <option key={s.id} value={s.id}>
@@ -481,13 +552,13 @@ export const NoticesPage: React.FC = () => {
                 )}
 
                 <div>
-                  <label className="block text-[#12291F] font-bold mb-1">Announcement Content</label>
+                  <label className="block text-[#111915] font-semibold mb-1.5">Message</label>
                   <textarea
                     rows={4}
-                    placeholder="Write clear instructions, schedule timings, or private feedback..."
+                    placeholder="Write clear instructions, timings, or direct message..."
                     value={body}
                     onChange={(e) => setBody(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-white border border-[#E5E7E4] text-[#12291F] focus:outline-none focus:border-[#163829] resize-none"
+                    className="w-full p-3 rounded-xl bg-white border border-[#D1D5DB] text-[#111915] focus:outline-none focus:border-[#163829] resize-none"
                     required
                   />
                 </div>
@@ -498,22 +569,21 @@ export const NoticesPage: React.FC = () => {
                     id="pinNotice"
                     checked={isPinned}
                     onChange={(e) => setIsPinned(e.target.checked)}
-                    className="rounded text-[#163829] focus:ring-0"
+                    className="rounded accent-[#163829] focus:ring-0"
                   />
-                  <label htmlFor="pinNotice" className="text-[#12291F] font-semibold select-none cursor-pointer">
-                    Pin notice to top
+                  <label htmlFor="pinNotice" className="text-[#111915] font-medium select-none cursor-pointer">
+                    Pin to top of inbox
                   </label>
                 </div>
 
                 <div className="pt-2">
-                  <motion.button
-                    whileTap={{ scale: 0.96 }}
+                  <button
                     type="submit"
-                    className="w-full py-2.5 rounded-xl text-xs font-bold text-white bg-[#163829] hover:bg-[#12291F] shadow-md flex items-center justify-center gap-2 cursor-pointer"
+                    className="w-full h-10 rounded-xl text-xs font-semibold text-white bg-[#163829] hover:bg-[#214E3A] flex items-center justify-center gap-2 cursor-pointer btn-tactile"
                   >
                     <Send className="w-4 h-4" />
-                    <span>Publish to Target Audience</span>
-                  </motion.button>
+                    <span>Send Notice</span>
+                  </button>
                 </div>
               </form>
             </motion.div>

@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { DEMO_USERS } from '../lib/mockData';
 import { AppRole } from '../types';
-import { motion } from 'motion/react';
 import { 
   ShieldCheck, 
   RotateCcw, 
@@ -67,10 +66,13 @@ export const SettingsPage: React.FC = () => {
     { key: 'notices:view', res: 'notices', act: 'view', label: 'Read Notices' },
     { key: 'complaints:create', res: 'complaints', act: 'create', label: 'Raise Complaints' },
     { key: 'complaints:reply', res: 'complaints', act: 'reply', label: 'Reply to Complaints' },
+    { key: 'bus:view', res: 'bus', act: 'view', label: 'View Bus Routes & Tracking' },
+    { key: 'bus:manage', res: 'bus', act: 'manage', label: 'Add / Manage Bus Routes' },
+    { key: 'bus_attendance:take', res: 'bus_attendance', act: 'take', label: 'Take Morning/Evening Bus Attendance' },
     { key: 'settings:write', res: 'settings', act: 'write', label: 'Modify System Settings' }
   ];
 
-  const ROLES: AppRole[] = ['admin', 'hod', 'teacher', 'fee_dept', 'parent', 'student'];
+  const ROLES: AppRole[] = ['admin', 'hod', 'teacher', 'fee_dept', 'bus_staff', 'parent', 'student'];
 
   const filteredAuditLogs = useMemo(() => {
     const q = auditQuery.trim().toLowerCase();
@@ -88,47 +90,48 @@ export const SettingsPage: React.FC = () => {
 
   return (
     <div className="space-y-6 text-left">
-      <div className="halden-graphite-panel p-6 rounded-2xl flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-[#163829] text-white">
-              Main Administration
-            </span>
-            <span className="text-xs text-white/80 font-medium">Data-Driven Governance</span>
+      {/* Unboxed Architectural Title Row + Underline Tab Bar */}
+      <div className="space-y-4">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="px-2.5 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider bg-[#163829] text-[#F1ECE3]">
+                Principal Settings
+              </span>
+              <span className="text-xs text-[#58635D] font-medium">
+                Live school configuration across all roles
+              </span>
+            </div>
+            <h1 className="text-2xl font-bold text-[#111915] tracking-tight">
+              School Settings &amp; Permissions
+            </h1>
+            <p className="text-xs sm:text-sm text-[#58635D]">
+              Decide what each role can access, who can message whom, browse all user accounts, and update school details.
+            </p>
           </div>
-          <h1 className="text-2xl font-extrabold text-[#FFFFFF] mt-1.5 tracking-tight">
-            System Settings, Role Inspector &amp; Audit
-          </h1>
-          <p className="text-xs text-white/75 mt-1">
-            Inspect every role account, notice rule, school structure, and live governance audit trail.
-          </p>
         </div>
 
-        <div className="flex flex-wrap items-center bg-black/35 rounded-xl p-1 border border-white/15 gap-1">
+        {/* Full-Width 1px Underline Tab Bar */}
+        <div className="border-b border-[#E5E7E4] flex items-center gap-6 overflow-x-auto">
           {[
-            { id: 'permissions', label: 'Permission Matrix' },
-            { id: 'rules', label: 'Notice Rules' },
-            { id: 'inspector', label: 'Role Inspector' },
-            { id: 'audit', label: `Audit Log (${auditLogs.length})` },
-            { id: 'branding', label: 'School Branding' }
+            { id: 'permissions', label: 'Staff & Parent Permissions' },
+            { id: 'rules', label: 'Message Rules' },
+            { id: 'inspector', label: 'All Accounts' },
+            { id: 'audit', label: `Activity Log (${auditLogs.length})` },
+            { id: 'branding', label: 'School Info & Reset' }
           ].map(tab => {
             const active = activeTab === tab.id;
             return (
               <button
                 key={tab.id}
+                type="button"
                 onClick={() => setActiveTab(tab.id as any)}
-                className={`relative px-3.5 py-2 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
-                  active ? 'text-white' : 'text-white/80 hover:text-white'
+                className={`relative pb-3 text-xs sm:text-[13px] whitespace-nowrap cursor-pointer transition-colors ${
+                  active ? 'font-bold text-[#12291F]' : 'font-medium text-[#58635D] hover:text-[#111915]'
                 }`}
               >
-                {active && (
-                  <motion.span
-                    layoutId="settingsTabPill"
-                    transition={{ type: 'spring', stiffness: 360, damping: 30 }}
-                    className="absolute inset-0 rounded-lg bg-[#163829]"
-                  />
-                )}
-                <span className="relative z-10">{tab.label}</span>
+                {tab.label}
+                {active && <span className="absolute inset-x-0 bottom-0 h-0.5 bg-[#163829] rounded-full" />}
               </button>
             );
           })}
@@ -139,31 +142,31 @@ export const SettingsPage: React.FC = () => {
         <div className="halden-surface p-6 rounded-2xl space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="font-extrabold text-[#12291F] text-base">Live Role-Based Access Control (All 6 Roles)</h2>
+              <h2 className="font-bold text-[#111915] text-base">Who Can Use Each Feature</h2>
               <p className="text-xs text-[#58635D]">
-                Toggle any permission cell below. Takes effect immediately with zero code changes.
+                Click any cell to allow or hide that feature for a role. Updates take effect immediately.
               </p>
             </div>
-            <span className="px-2.5 py-1 rounded-lg text-xs font-bold bg-[#163829]/10 text-[#163829] flex items-center gap-1.5">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span>RLS Active</span>
+            <span className="px-2.5 py-1 rounded-md text-xs font-semibold bg-[#DCFAE5] text-[#04250E] flex items-center gap-1.5">
+              <ShieldCheck className="w-3.5 h-3.5 text-[#163829]" />
+              <span>Live Protection On</span>
             </span>
           </div>
 
           <div className="overflow-x-auto border border-[#E5E7E4] rounded-xl">
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#F5F6F4]/60 text-[#58635D] uppercase text-[11px] font-bold border-b border-[#E5E7E4]">
+              <thead className="text-[#58635D] text-xs font-semibold border-b border-[#E5E7E4]">
                 <tr>
-                  <th className="py-3 px-4">Resource & Action</th>
+                  <th className="py-3 px-4">Feature</th>
                   {ROLES.map(r => (
                     <th key={r} className="py-3 px-4 text-center capitalize">{r.replace('_', ' ')}</th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E5E7E4]/55">
+              <tbody className="divide-y divide-[#ECEEEB]">
                 {RESOURCES.map(item => (
-                  <tr key={item.key} className="hover:bg-[#F5F6F4]/40">
-                    <td className="py-3 px-4 font-bold text-[#12291F]">{item.label}</td>
+                  <tr key={item.key} className="hover:bg-[#F5F6F4]/60">
+                    <td className="py-3 px-4 font-semibold text-[#111915]">{item.label}</td>
                     {ROLES.map(role => {
                       const perm = permissions.find(p => p.role === role && p.resource === item.res && p.action === item.act);
                       const isAllowed = perm ? perm.allowed : false;
@@ -171,20 +174,21 @@ export const SettingsPage: React.FC = () => {
 
                       return (
                         <td key={role} className="py-3 px-4 text-center">
-                          <motion.button
-                            whileTap={isAdmin ? undefined : { scale: 0.92 }}
+                          <button
+                            type="button"
                             disabled={isAdmin}
+                            aria-label={`${item.label} for ${role}`}
                             onClick={() => updatePermission(role, item.res, item.act, !isAllowed)}
-                            className={`w-7 h-7 rounded-lg inline-flex items-center justify-center transition-colors ${
-                              isAdmin ? 'cursor-not-allowed opacity-85' : 'cursor-pointer'
+                            className={`w-7 h-7 rounded-lg inline-flex items-center justify-center transition-colors btn-tactile ${
+                              isAdmin ? 'cursor-not-allowed opacity-80' : 'cursor-pointer'
                             } ${
                               isAllowed
-                                ? 'bg-[#163829] text-white shadow-xs'
-                                : 'bg-[#F5F6F4] text-[#58635D] border border-[#E5E7E4] hover:bg-[#E5E7E4]'
+                                ? 'bg-[#163829] text-white'
+                                : 'bg-[#F5F6F4] text-[#58635D] border border-[#E5E7E4] hover:bg-[#F1ECE3]'
                             }`}
                           >
-                            {isAllowed ? <Check className="w-3.5 h-3.5 stroke-[3]" /> : '—'}
-                          </motion.button>
+                            {isAllowed ? <Check className="w-3.5 h-3.5 stroke-[2.5]" /> : '—'}
+                          </button>
                         </td>
                       );
                     })}
@@ -199,34 +203,35 @@ export const SettingsPage: React.FC = () => {
       {activeTab === 'rules' && (
         <div className="halden-surface p-6 rounded-2xl space-y-4">
           <div>
-            <h2 className="font-extrabold text-[#12291F] text-base">Notice Addressing Matrix</h2>
-            <p className="text-xs text-[#58635D]">Controls which audiences each role can select when composing notices.</p>
+            <h2 className="font-bold text-[#111915] text-base">Who Can Message Whom</h2>
+            <p className="text-xs text-[#58635D]">Choose which audiences each staff role can reach when writing a notice.</p>
           </div>
 
           <div className="overflow-x-auto border border-[#E5E7E4] rounded-xl">
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#F5F6F4]/60 text-[#58635D] uppercase text-[11px] font-bold border-b border-[#E5E7E4]">
+              <thead className="text-[#58635D] text-xs font-semibold border-b border-[#E5E7E4]">
                 <tr>
                   <th className="py-3 px-4">Sender Role</th>
-                  <th className="py-3 px-4">Audience Target</th>
+                  <th className="py-3 px-4">Recipient Group</th>
                   <th className="py-3 px-4 text-right">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E5E7E4]/55">
+              <tbody className="divide-y divide-[#ECEEEB]">
                 {noticeRules.map((rule, idx) => (
-                  <tr key={idx} className="hover:bg-[#F5F6F4]/40">
-                    <td className="py-3 px-4 font-bold capitalize text-[#12291F]">{rule.senderRole.replace('_', ' ')}</td>
-                    <td className="py-3 px-4 text-[#58635D] font-semibold">{rule.audienceType}</td>
+                  <tr key={idx} className="hover:bg-[#F5F6F4]/60">
+                    <td className="py-3 px-4 font-semibold capitalize text-[#111915]">{rule.senderRole.replace('_', ' ')}</td>
+                    <td className="py-3 px-4 text-[#58635D] font-medium capitalize">{rule.audienceType.replace(/_/g, ' ')}</td>
                     <td className="py-3 px-4 text-right">
                       <button
+                        type="button"
                         onClick={() => updateNoticeRule(rule.senderRole, rule.audienceType, !rule.allowed)}
-                        className={`px-3 py-1 rounded-lg text-xs font-bold cursor-pointer transition-colors border ${
+                        className={`px-3 py-1 rounded-md text-xs font-semibold cursor-pointer transition-colors ${
                           rule.allowed
-                            ? 'bg-[#163829]/10 text-[#163829] border-[#163829]/30'
-                            : 'bg-rose-50 text-rose-700 border-rose-200'
+                            ? 'bg-[#DCFAE5] text-[#04250E]'
+                            : 'bg-[#FFEDEA] text-[#831C1E]'
                         }`}
                       >
-                        {rule.allowed ? 'Authorized' : 'Restricted'}
+                        {rule.allowed ? 'Allowed' : 'Blocked'}
                       </button>
                     </td>
                   </tr>
@@ -239,99 +244,99 @@ export const SettingsPage: React.FC = () => {
 
       {activeTab === 'inspector' && (
         <div className="space-y-6">
-          {/* School Wing Structure Overview */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="halden-surface rounded-2xl p-5">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-[#58635D]">Primary Wing (Classes 1–5)</p>
-              <p className="text-2xl font-extrabold text-[#12291F] mt-1 tabular-nums">{primaryStudentsCount} Students</p>
-              <p className="text-xs text-[#58635D] mt-1">15 Sections • HOD: Mrs. Sunita Menon</p>
+          {/* Unified 4-Column Wing Summary */}
+          <section className="bg-white rounded-2xl border border-[#E5E7E4] overflow-hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#E5E7E4]">
+            <div className="p-5">
+              <p className="text-xs font-semibold text-[#58635D]">Primary Wing (Classes 1–5)</p>
+              <p className="text-2xl font-bold text-[#111915] mt-1.5 tabular-nums">{primaryStudentsCount} Students</p>
+              <p className="text-xs text-[#58635D] mt-1">15 Sections • Mrs. Sunita Menon</p>
             </div>
-            <div className="halden-surface rounded-2xl p-5">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-[#58635D]">High School (Classes 6–10)</p>
-              <p className="text-2xl font-extrabold text-[#12291F] mt-1 tabular-nums">{highStudentsCount} Students</p>
-              <p className="text-xs text-[#58635D] mt-1">15 Sections • HOD: Dr. Anand Deshmukh</p>
+            <div className="p-5">
+              <p className="text-xs font-semibold text-[#58635D]">High School (Classes 6–10)</p>
+              <p className="text-2xl font-bold text-[#111915] mt-1.5 tabular-nums">{highStudentsCount} Students</p>
+              <p className="text-xs text-[#58635D] mt-1">15 Sections • Dr. Anand Deshmukh</p>
             </div>
-            <div className="halden-surface rounded-2xl p-5">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-[#58635D]">Faculty Subject Matrix</p>
-              <p className="text-2xl font-extrabold text-[#163829] mt-1 tabular-nums">{facultyMatrix.length} Sections</p>
+            <div className="p-5">
+              <p className="text-xs font-semibold text-[#58635D]">Class &amp; Subject Assignments</p>
+              <p className="text-2xl font-bold text-[#163829] mt-1.5 tabular-nums">{facultyMatrix.length} Sections</p>
               <p className="text-xs text-[#58635D] mt-1">1 Class Teacher + 6 Subject Teachers each</p>
             </div>
-            <div className="halden-surface rounded-2xl p-5">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-[#58635D]">Live Notice Stream</p>
-              <p className="text-2xl font-extrabold text-[#12291F] mt-1 tabular-nums">{notices.length} Published</p>
-              <p className="text-xs text-[#58635D] mt-1">Scoped across managements &amp; classes</p>
+            <div className="p-5">
+              <p className="text-xs font-semibold text-[#58635D]">Published Notices</p>
+              <p className="text-2xl font-bold text-[#111915] mt-1.5 tabular-nums">{notices.length}</p>
+              <p className="text-xs text-[#58635D] mt-1">Active across school &amp; classes</p>
             </div>
-          </div>
+          </section>
 
-          {/* Interactive Role & Persona Inspector Table */}
+          {/* All 7 Role Accounts Directory */}
           <div className="halden-surface p-6 rounded-2xl space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h2 className="font-extrabold text-[#12291F] text-base flex items-center gap-2">
+                <h2 className="font-bold text-[#111915] text-base flex items-center gap-2">
                   <Users className="w-4 h-4 text-[#163829]" />
-                  <span>School Role &amp; Management Inspector (All 7 Personas)</span>
+                  <span>All User Accounts (7 Sample Roles)</span>
                 </h2>
                 <p className="text-xs text-[#58635D]">
-                  Inspect every role account, wing assignment, contact helpline, and jump directly into branch faculty or student direct connect.
+                  Preview what any role sees or switch directly to inspect their classes and permissions.
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
                 <Link
                   to="/faculty"
-                  className="btn-tactile px-3.5 py-2 rounded-xl bg-[#12291F] text-[#FFFFFF] text-xs font-bold flex items-center gap-1.5"
+                  className="btn-tactile h-9 px-3.5 rounded-xl bg-white border border-[#E5E7E4] hover:bg-[#F1ECE3] text-[#111915] text-xs font-semibold flex items-center gap-1.5"
                 >
-                  <Building2 className="w-3.5 h-3.5 text-[#F1ECE3]" />
-                  Open Faculty Matrix
+                  <Building2 className="w-3.5 h-3.5 text-[#163829]" />
+                  <span>Classes &amp; Teachers</span>
                 </Link>
                 <Link
                   to="/notices"
-                  className="btn-tactile px-3.5 py-2 rounded-xl bg-[#163829] text-white text-xs font-bold flex items-center gap-1.5"
+                  className="btn-tactile h-9 px-3.5 rounded-xl bg-[#163829] hover:bg-[#214E3A] text-white text-xs font-semibold flex items-center gap-1.5"
                 >
-                  <span>Management Notice / Direct Connect</span>
+                  <span>Message Any Student</span>
                   <ArrowUpRight className="w-3.5 h-3.5" />
                 </Link>
               </div>
             </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-xs">
+              <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-[#E5E7E4] text-[11px] font-bold uppercase tracking-wider text-[#58635D]">
+                  <tr className="border-b border-[#E5E7E4] text-xs font-semibold text-[#58635D]">
                     <th className="py-3 px-3">Account &amp; Role</th>
-                    <th className="py-3 px-3">Branch / Scope</th>
-                    <th className="py-3 px-3">Contact Details</th>
-                    <th className="py-3 px-3">Permissions</th>
-                    <th className="py-3 px-3 text-right">Inspect View</th>
+                    <th className="py-3 px-3">Access Scope</th>
+                    <th className="py-3 px-3">Contact</th>
+                    <th className="py-3 px-3">Features Enabled</th>
+                    <th className="py-3 px-3 text-right">Preview</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E5E7E4]/70">
+                <tbody className="divide-y divide-[#ECEEEB]">
                   {Object.entries(DEMO_USERS).map(([key, user]) => {
                     const allowedCount = permissions.filter(p => p.role === user.role && p.allowed).length;
                     return (
-                      <tr key={key} className="hover:bg-[#F5F6F4]/35">
-                        <td className="py-3 px-3">
-                          <p className="font-extrabold text-[#12291F]">{user.fullName}</p>
-                          <span className="inline-flex mt-0.5 px-2 py-0.5 rounded bg-[#12291F] text-[#FFFFFF] text-[10px] font-bold uppercase">
+                      <tr key={key} className="hover:bg-[#F5F6F4]/60">
+                        <td className="py-3.5 px-3">
+                          <p className="font-semibold text-[#111915]">{user.fullName}</p>
+                          <span className="inline-flex mt-0.5 px-2 py-0.5 rounded bg-[#F1ECE3] border border-[#DCD2C0] text-[#6E5A44] text-[10px] font-bold uppercase">
                             {user.role.replace('_', ' ')}
                           </span>
                         </td>
-                        <td className="py-3 px-3 font-semibold text-[#12291F]">
-                          {user.branch ? `${user.branch} Wing` : (user.assignedSections ? user.assignedSections.join(', ') : (user.childrenIds ? `${user.childrenIds.length} Wards Linked` : 'Individual Ward Portal'))}
+                        <td className="py-3.5 px-3 font-medium text-[#111915]">
+                          {user.branch ? `${user.branch} Wing` : (user.assignedSections ? user.assignedSections.join(', ') : (user.childrenIds ? `${user.childrenIds.length} Children Linked` : 'Student Profile (Read-Only)'))}
                         </td>
-                        <td className="py-3 px-3 tabular-nums">
-                          <p className="font-semibold text-[#163829]">{user.phone}</p>
+                        <td className="py-3.5 px-3 tabular-nums">
+                          <p className="font-medium text-[#163829]">{user.phone}</p>
                           <p className="text-[#58635D]">{user.email}</p>
                         </td>
-                        <td className="py-3 px-3 tabular-nums font-bold text-[#12291F]">
-                          {user.role === 'admin' ? 'Full Access' : `${allowedCount} / 11 Active`}
+                        <td className="py-3.5 px-3 tabular-nums font-semibold text-[#111915]">
+                          {user.role === 'admin' ? 'All Features' : `${allowedCount} of 11 enabled`}
                         </td>
-                        <td className="py-3 px-3 text-right">
+                        <td className="py-3.5 px-3 text-right">
                           <button
                             type="button"
                             onClick={() => switchRole(user.role, key)}
-                            className="btn-tactile px-3 py-1.5 rounded-lg bg-[#F5F6F4] hover:bg-[#163829] hover:text-white text-[#12291F] font-bold cursor-pointer"
+                            className="btn-tactile px-3 py-1.5 rounded-lg bg-[#F5F6F4] border border-[#E5E7E4] hover:bg-[#163829] hover:text-white text-[#111915] font-semibold cursor-pointer"
                           >
-                            Assume Role
+                            Switch to Role
                           </button>
                         </td>
                       </tr>
@@ -348,12 +353,12 @@ export const SettingsPage: React.FC = () => {
         <div className="halden-surface p-6 rounded-2xl space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h2 className="font-extrabold text-[#12291F] text-base flex items-center gap-2">
+              <h2 className="font-bold text-[#111915] text-base flex items-center gap-2">
                 <Activity className="w-4 h-4 text-[#163829]" />
-                <span>Live Governance &amp; Operations Audit Trail</span>
+                <span>School Activity Log</span>
               </h2>
               <p className="text-xs text-[#58635D]">
-                Every fee payment, notice broadcast, late-joiner record, complaint escalation, and RBAC toggle is recorded automatically.
+                Every fee payment, notice sent, admission check, complaint escalation, and permission change is logged here.
               </p>
             </div>
             <div className="relative w-full sm:w-72">
@@ -362,46 +367,46 @@ export const SettingsPage: React.FC = () => {
                 type="text"
                 value={auditQuery}
                 onChange={e => setAuditQuery(e.target.value)}
-                placeholder="Search actor, action, resource..."
-                className="w-full pl-9 pr-3 py-2 rounded-xl bg-white border border-[#E5E7E4] focus:border-[#163829] outline-none text-xs font-medium text-[#12291F]"
+                placeholder="Search person, action, or details..."
+                className="w-full h-9 pl-9 pr-3 rounded-xl bg-white border border-[#D1D5DB] focus:border-[#163829] outline-none text-xs text-[#111915]"
               />
             </div>
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
+            <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-[#E5E7E4] text-[11px] font-bold uppercase tracking-wider text-[#58635D]">
-                  <th className="py-3 px-3">Timestamp</th>
-                  <th className="py-3 px-3">Actor &amp; Role</th>
+                <tr className="border-b border-[#E5E7E4] text-xs font-semibold text-[#58635D]">
+                  <th className="py-3 px-3">Date &amp; Time</th>
+                  <th className="py-3 px-3">Person</th>
                   <th className="py-3 px-3">Action</th>
-                  <th className="py-3 px-3">Resource</th>
-                  <th className="py-3 px-3">Details</th>
+                  <th className="py-3 px-3">Area</th>
+                  <th className="py-3 px-3">Summary</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E5E7E4]/70">
+              <tbody className="divide-y divide-[#ECEEEB]">
                 {filteredAuditLogs.map(log => (
-                  <tr key={log.id} className="hover:bg-[#F5F6F4]/35">
+                  <tr key={log.id} className="hover:bg-[#F5F6F4]/60">
                     <td className="py-3 px-3 text-[#58635D] tabular-nums whitespace-nowrap">
                       {new Date(log.createdAt).toLocaleString('en-IN', {
                         day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'
                       })}
                     </td>
                     <td className="py-3 px-3">
-                      <span className="font-bold text-[#12291F]">{log.actorName}</span>
-                      <span className="ml-1.5 px-1.5 py-0.5 rounded bg-[#F5F6F4] text-[#12291F] text-[10px] font-bold uppercase">
+                      <span className="font-semibold text-[#111915]">{log.actorName}</span>
+                      <span className="ml-1.5 px-1.5 py-0.5 rounded bg-[#F5F6F4] border border-[#E5E7E4] text-[#58635D] text-[10px] font-semibold uppercase">
                         {log.actorRole}
                       </span>
                     </td>
                     <td className="py-3 px-3">
-                      <span className="px-2 py-0.5 rounded bg-[#163829]/10 text-[#163829] font-extrabold text-[10px] uppercase">
+                      <span className="px-2 py-0.5 rounded bg-[#F1ECE3] text-[#6E5A44] font-semibold text-[11px] uppercase">
                         {log.action}
                       </span>
                     </td>
-                    <td className="py-3 px-3 font-semibold text-[#58635D] uppercase text-[11px]">
+                    <td className="py-3 px-3 font-medium text-[#58635D] capitalize">
                       {log.resource}
                     </td>
-                    <td className="py-3 px-3 text-[#12291F]">
+                    <td className="py-3 px-3 text-[#111915]">
                       {log.details}
                     </td>
                   </tr>
@@ -409,7 +414,7 @@ export const SettingsPage: React.FC = () => {
                 {filteredAuditLogs.length === 0 && (
                   <tr>
                     <td colSpan={5} className="py-8 text-center text-[#58635D]">
-                      No audit events match your filter.
+                      No activity entries match your search.
                     </td>
                   </tr>
                 )}
@@ -419,111 +424,133 @@ export const SettingsPage: React.FC = () => {
         </div>
       )}
 
+      {/* Framed-Sheet Two-Column Settings Layout */}
       {activeTab === 'branding' && (
-        <div className="halden-surface p-6 rounded-2xl max-w-2xl space-y-4">
-          <div>
-            <h2 className="font-extrabold text-[#12291F] text-base">School Identity & Helpline Numbers</h2>
-            <p className="text-xs text-[#58635D]">
-              Updates school branding, receipts, and Principal/Fee Office mobile contacts live across every portal.
-            </p>
+        <div className="space-y-8">
+          {/* Row 1: School Identity & Helplines */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div className="lg:col-span-4 space-y-1.5 pt-1">
+              <h2 className="text-base font-bold text-[#111915]">School Details &amp; Helplines</h2>
+              <p className="text-xs text-[#58635D] leading-relaxed">
+                Changes here update the sidebar, printed fee PDF receipts, and parent helpline cards across every login.
+              </p>
+            </div>
+
+            <div className="lg:col-span-8 halden-surface p-6 rounded-2xl space-y-4">
+              {savedBanner && (
+                <div className="p-3 rounded-xl bg-[#DCFAE5] border border-[#BBF7D0] text-[#04250E] text-xs font-semibold flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-[#163829] shrink-0" />
+                  <span>School details and helpline numbers saved.</span>
+                </div>
+              )}
+
+              <form onSubmit={handleSaveBranding} className="space-y-4 text-xs">
+                <div>
+                  <label className="block text-[#111915] font-semibold mb-1.5">School Name</label>
+                  <input
+                    type="text"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    className="w-full h-10 px-3 rounded-xl bg-white border border-[#D1D5DB] text-[#111915] focus:outline-none focus:border-[#163829] text-sm font-semibold"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[#111915] font-semibold mb-1.5">Tagline / Motto</label>
+                  <input
+                    type="text"
+                    value={tagline}
+                    onChange={(e) => setTagline(e.target.value)}
+                    className="w-full h-10 px-3 rounded-xl bg-white border border-[#D1D5DB] text-[#111915] focus:outline-none focus:border-[#163829]"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[#111915] font-semibold mb-1.5">Principal Helpline Number</label>
+                    <input
+                      type="text"
+                      value={principalPhone}
+                      onChange={(e) => setPrincipalPhone(e.target.value)}
+                      className="w-full h-10 px-3 rounded-xl bg-white border border-[#D1D5DB] text-[#111915] tabular-nums"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[#111915] font-semibold mb-1.5">Fee Office Number</label>
+                    <input
+                      type="text"
+                      value={feeOfficePhone}
+                      onChange={(e) => setFeeOfficePhone(e.target.value)}
+                      className="w-full h-10 px-3 rounded-xl bg-white border border-[#D1D5DB] text-[#111915] tabular-nums"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[#111915] font-semibold mb-1.5">Affiliation Code</label>
+                    <input
+                      type="text"
+                      value={affiliationNo}
+                      onChange={(e) => setAffiliationNo(e.target.value)}
+                      className="w-full h-10 px-3 rounded-xl bg-white border border-[#D1D5DB] text-[#111915]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[#111915] font-semibold mb-1.5">Campus Address</label>
+                    <input
+                      type="text"
+                      value={address}
+                      onChange={(e) => setAddress(e.target.value)}
+                      className="w-full h-10 px-3 rounded-xl bg-white border border-[#D1D5DB] text-[#111915]"
+                    />
+                  </div>
+                </div>
+
+                <div className="pt-2 flex justify-end">
+                  <button
+                    type="submit"
+                    className="btn-tactile h-10 px-5 rounded-xl bg-[#163829] hover:bg-[#214E3A] text-white font-semibold flex items-center gap-2 cursor-pointer"
+                  >
+                    <Save className="w-4 h-4" />
+                    <span>Save Details</span>
+                  </button>
+                </div>
+              </form>
+            </div>
           </div>
 
-          {savedBanner && (
-            <div className="p-3 rounded-xl bg-[#163829]/10 border border-[#163829]/30 text-[#12291F] text-xs font-bold flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-[#163829]" />
-              <span>Branding and helpline contacts saved across all views.</span>
-            </div>
-          )}
+          <hr className="border-[#E5E7E4]" />
 
-          <form onSubmit={handleSaveBranding} className="space-y-4 text-xs">
-            <div>
-              <label className="block text-[#12291F] font-bold mb-1">School Name</label>
-              <input
-                type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-white border border-[#E5E7E4] text-[#12291F] focus:outline-none focus:border-[#163829] text-sm font-bold"
-                required
-              />
+          {/* Row 2: Dedicated Destructive Section for Demo Reset */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div className="lg:col-span-4 space-y-1.5 pt-1">
+              <h2 className="text-base font-bold text-[#831C1E]">Reset Sample Data</h2>
+              <p className="text-xs text-[#58635D] leading-relaxed">
+                Start fresh before a demonstration by restoring the default students, fees, marks, and notices.
+              </p>
             </div>
 
-            <div>
-              <label className="block text-[#12291F] font-bold mb-1">Tagline / Motto</label>
-              <input
-                type="text"
-                value={tagline}
-                onChange={(e) => setTagline(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-white border border-[#E5E7E4] text-[#12291F] focus:outline-none focus:border-[#163829]"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-[#12291F] font-bold mb-1">Principal Contact Mobile</label>
-                <input
-                  type="text"
-                  value={principalPhone}
-                  onChange={(e) => setPrincipalPhone(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-white border border-[#E5E7E4] text-[#12291F] tabular-nums"
-                />
+            <div className="lg:col-span-8 p-5 rounded-2xl bg-white border border-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="text-xs text-[#58635D]">
+                <strong className="text-[#111915] block text-sm mb-0.5">Restore Campusly Demo Data</strong>
+                Any new payments, notices, or admissions added in this browser session will be reset.
               </div>
-              <div>
-                <label className="block text-[#12291F] font-bold mb-1">Fee Management Mobile</label>
-                <input
-                  type="text"
-                  value={feeOfficePhone}
-                  onChange={(e) => setFeeOfficePhone(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-white border border-[#E5E7E4] text-[#12291F] tabular-nums"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-[#12291F] font-bold mb-1">Affiliation Code</label>
-                <input
-                  type="text"
-                  value={affiliationNo}
-                  onChange={(e) => setAffiliationNo(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-white border border-[#E5E7E4] text-[#12291F]"
-                />
-              </div>
-              <div>
-                <label className="block text-[#12291F] font-bold mb-1">Campus Address</label>
-                <input
-                  type="text"
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-white border border-[#E5E7E4] text-[#12291F]"
-                />
-              </div>
-            </div>
-
-            <div className="pt-2 flex flex-wrap items-center justify-between gap-3">
-              <motion.button
-                whileTap={{ scale: 0.96 }}
-                type="submit"
-                className="px-5 py-2.5 rounded-xl bg-[#163829] hover:bg-[#12291F] text-white font-bold flex items-center gap-2 shadow-md cursor-pointer"
-              >
-                <Save className="w-4 h-4" />
-                <span>Save Changes</span>
-              </motion.button>
-
-              <motion.button
-                whileTap={{ scale: 0.96 }}
+              <button
                 type="button"
                 onClick={() => {
-                  if (window.confirm('Reset all demo data back to clean synthetic seed?')) {
+                  if (window.confirm('Restore all sample students, fees, notices, and complaints to starting data?')) {
                     resetDemoData();
                   }
                 }}
-                className="px-4 py-2 rounded-xl text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="btn-tactile h-10 px-4 rounded-xl text-xs font-semibold text-[#831C1E] bg-[#FFEDEA] hover:bg-rose-700 hover:text-white border border-rose-200 flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
-                <span>Reset Demo State</span>
-              </motion.button>
+                <span>Reset Demo Data</span>
+              </button>
             </div>
-          </form>
+          </div>
         </div>
       )}
     </div>

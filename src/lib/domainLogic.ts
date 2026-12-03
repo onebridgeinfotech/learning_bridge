@@ -1,10 +1,14 @@
 import {
+  BusAttendanceRecord,
+  BusTripShift,
+  FeeStructure,
   Invoice,
   MatchCheckResult,
   Notice,
   Payment,
   SectionFacultyMatrix,
   Student,
+  StudentBusAssignment,
   UserProfile
 } from '../types';
 
@@ -183,5 +187,141 @@ export function computeFeeAnalyticsSummary(invoices: Invoice[], payments: Paymen
     pendingCount,
     overdueActionCount,
     byMode
+  };
+}
+
+export const DEFAULT_TRANSPORT_FEE = 18000;
+
+export function getStructureTransportAmount(struct: FeeStructure): number {
+  const item = struct.items.find(i => i.head.toLowerCase().includes('transport'));
+  return item ? item.amount : DEFAULT_TRANSPORT_FEE;
+}
+
+/**
+ * Computes annual fee total for a student based on whether they opt in to the school bus.
+ */
+export function computeStudentFeeTotal(
+  struct: FeeStructure,
+  usesBus: boolean,
+  customBusFee?: number
+): { total: number; transportFeeAmount: number } {
+  const baseTransport = getStructureTransportAmount(struct);
+  const nonTransportTotal = Math.max(0, struct.totalAnnualAmount - baseTransport);
+  if (!usesBus) {
+    return { total: nonTransportTotal, transportFeeAmount: 0 };
+  }
+  const appliedTransport = customBusFee ?? baseTransport;
+  return {
+    total: nonTransportTotal + appliedTransport,
+    transportFeeAmount: appliedTransport
+  };
+}
+
+/**
+ * Reconciles an invoice when bus facility is toggled ON or OFF while keeping accounting totals balanced.
+ */
+export function reconcileInvoiceTransportToggle(
+  invoice: Invoice,
+  usesBus: boolean,
+  transportAmount: number
+): Invoice {
+  const currentlyIncludes = invoice.includesTransport !== false;
+  if (usesBus === currentlyIncludes) return invoice;
+
+  const effectiveTransport = transportAmount > 0 ? transportAmount : DEFAULT_TRANSPORT_FEE;
+  const payableBefore = Math.max(0, invoice.total - invoice.concession);
+
+  if (!usesBus) {
+    const minTotalForPaid = invoice.paidAmount + invoice.concession;
+    const deductedTotal = Math.max(minTotalForPaid, invoice.total - effectiveTransport);
+    const newPayable = Math.max(0, deductedTotal - invoice.concession);
+    const newBalance = Math.max(0, newPayable - invoice.paidAmount);
+    const newStatus: Invoice['status'] =
+      newBalance <= 0 ? 'paid' : invoice.paidAmount > 0 ? 'partial' : invoice.status === 'overdue' ? 'overdue' : 'due';
+
+    return {
+      ...invoice,
+      total: deductedTotal,
+      includesTransport: false,
+      transportFeeAmount: 0,
+      balanceAmount: newBalance,
+      status: newStatus
+    };
+  }
+
+  const addedTotal = invoice.total + effectiveTransport;
+  const newPayable = Math.max(0, addedTotal - invoice.concession);
+  const newBalance = Math.max(0, newPayable - invoice.paidAmount);
+  const newStatus: Invoice['status'] =
+    newBalance <= 0 ? 'paid' : invoice.paidAmount > 0 ? 'partial' : (payableBefore === 0 ? 'due' : invoice.status);
+
+  return {
+    ...invoice,
+    total: addedTotal,
+    includesTransport: true,
+    transportFeeAmount: effectiveTransport,
+    balanceAmount: newBalance,
+    status: newStatus
+  };
+}
+
+/**
+ * Returns active bus riders assigned to a specific bus.
+ */
+export function getActiveBusRoster(
+  students: Student[],
+  assignments: StudentBusAssignment[],
+  busId: string
+): Array<{ student: Student; assignment: StudentBusAssignment }> {
+  const byStudent = new Map(assignments.map(a => [a.studentId, a]));
+  const result: Array<{ student: Student; assignment: StudentBusAssignment }> = [];
+  for (const stu of students) {
+    const assign = byStudent.get(stu.id);
+    if (assign && assign.busId === busId && assign.usesBus) {
+      result.push({ student: stu, assignment: assign });
+    }
+  }
+  return result;
+}
+
+/**
+ * Summarizes morning pickup or evening drop attendance for a bus roster.
+ */
+export function getBusShiftSummary(
+  rosterStudentIds: string[],
+  attendanceRecords: BusAttendanceRecord[],
+  attDate: string,
+  shift: BusTripShift
+) {
+  const recordByStudent = new Map<string, BusAttendanceRecord>();
+  for (const r of attendanceRecords) {
+    if (r.attDate === attDate && r.shift === shift) {
+      recordByStudent.set(r.studentId, r);
+    }
+  }
+
+  let pending = 0;
+  let boarded = 0;
+  let dropped = 0;
+  let absent = 0;
+  let leftEarly = 0;
+
+  for (const sid of rosterStudentIds) {
+    const status = recordByStudent.get(sid)?.status ?? 'pending';
+    if (status === 'boarded') boarded += 1;
+    else if (status === 'dropped') dropped += 1;
+    else if (status === 'absent') absent += 1;
+    else if (status === 'left_early') leftEarly += 1;
+    else pending += 1;
+  }
+
+  return {
+    total: rosterStudentIds.length,
+    pending,
+    boarded,
+    dropped,
+    absent,
+    leftEarly,
+    onBusCount: boarded
   };
 }

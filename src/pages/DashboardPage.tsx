@@ -21,7 +21,8 @@ import {
   Copy,
   Check,
   Award,
-  Backpack
+  Backpack,
+  Bus
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
@@ -42,8 +43,13 @@ export const DashboardPage: React.FC = () => {
     setSelectedChildId,
     isStudentInScope,
     isNoticeVisibleToMe,
-    toggleHomeworkCompletion
+    toggleHomeworkCompletion,
+    busRoutes,
+    busAssignments,
+    busTrips,
+    busAttendance
   } = useAuth();
+  const todayStr = new Date().toISOString().split('T')[0];
 
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
@@ -178,10 +184,10 @@ export const DashboardPage: React.FC = () => {
                   </Link>
                   <Link
                     to="/complaints"
-                    className="px-4 py-2.5 rounded-xl text-xs font-semibold bg-[#163829] hover:bg-[#214E3A] text-white flex items-center gap-2 transition-colors btn-tactile shadow-xs"
+                    className="px-4 py-2.5 rounded-xl text-xs font-semibold bg-[#163829] hover:bg-[#214E3A] text-white flex items-center gap-2 transition-colors btn-tactile"
                   >
                     <MessageSquareHeart className="w-3.5 h-3.5 text-[#F1ECE3]" />
-                    <span>Report Complaint to HOD</span>
+                    <span>Contact HOD / Help</span>
                   </Link>
                 </>
               ) : (
@@ -246,7 +252,7 @@ export const DashboardPage: React.FC = () => {
             <div className="p-5 flex flex-col justify-between">
               <div>
                 <span className="text-[11px] font-bold uppercase tracking-wider text-[#58635D]">
-                  Pending Things
+                  To Do Today
                 </span>
                 <div className="text-2xl sm:text-3xl font-bold text-[#111915] mt-2.5 tabular-nums">
                   {pendingTaskCount} {pendingTaskCount === 1 ? 'Item' : 'Items'}
@@ -489,8 +495,63 @@ export const DashboardPage: React.FC = () => {
               </div>
             </div>
 
-            {/* RIGHT 4 COLS RAIL: Very Light Oak Contacts + Notices + Complaints */}
+            {/* RIGHT 4 COLS RAIL: Live Bus Quick Card + Very Light Oak Contacts + Notices + Complaints */}
             <div className="lg:col-span-4 space-y-6">
+              {(() => {
+                const assign = busAssignments.find(a => a.studentId === activeChild.id);
+                const route = assign?.busId ? busRoutes.find(b => b.id === assign.busId) : undefined;
+                const liveTrip = route
+                  ? busTrips.find(t => t.busId === route.id && t.tripDate === todayStr && t.status === 'in_progress')
+                  : undefined;
+                const evAtt = busAttendance.find(
+                  a => a.studentId === activeChild.id && a.attDate === todayStr && a.shift === 'evening'
+                );
+                const amAtt = busAttendance.find(
+                  a => a.studentId === activeChild.id && a.attDate === todayStr && a.shift === 'morning'
+                );
+                const currentStatus = evAtt?.status || amAtt?.status || 'pending';
+                return (
+                  <section className="halden-graphite-panel rounded-2xl p-5 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <Bus className="w-4 h-4 text-[#F1ECE3]" />
+                        <h2 className="text-sm font-bold text-white">School Bus &amp; Live Location</h2>
+                      </div>
+                      <Link to="/bus" className="text-xs font-semibold text-[#F1ECE3] hover:underline">
+                        Open Map
+                      </Link>
+                    </div>
+                    {!assign?.usesBus || !route ? (
+                      <p className="text-xs text-[#DCE3DF]">
+                        Bus facility is currently turned off for {activeChild.fullName}.
+                      </p>
+                    ) : (
+                      <div className="space-y-2 text-xs">
+                        <div className="flex items-center justify-between">
+                          <span className="font-bold text-[#F1ECE3]">{route.busNumber}</span>
+                          <span className="px-2 py-0.5 rounded-full bg-white/15 text-white text-[10px] font-bold">
+                            {currentStatus === 'left_early'
+                              ? 'Left Early'
+                              : currentStatus === 'boarded'
+                              ? 'On Bus Now'
+                              : currentStatus === 'dropped'
+                              ? 'Dropped Safely'
+                              : currentStatus === 'absent'
+                              ? 'Absent'
+                              : liveTrip
+                              ? 'Bus En Route'
+                              : 'Scheduled'}
+                          </span>
+                        </div>
+                        <p className="text-[#DCE3DF] truncate">{route.routeName}</p>
+                        <p className="text-[11px] text-[#D7CEBE] tabular-nums">
+                          Driver: {route.driverName} • {route.driverPhone}
+                        </p>
+                      </div>
+                    )}
+                  </section>
+                );
+              })()}
               {/* Warm Light Oak-Brown School Helplines Panel */}
               <section className="rounded-2xl bg-[#F1ECE3] border border-[#DCD2C0] p-5 space-y-3.5">
                 <div className="flex items-center justify-between pb-2.5 border-b border-[#DCD2C0]">
@@ -617,7 +678,7 @@ export const DashboardPage: React.FC = () => {
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <MessageSquareHeart className="w-4 h-4 text-[#163829]" />
-                        <h2 className="text-sm font-bold text-[#111915]">HOD Complaints</h2>
+                        <h2 className="text-sm font-bold text-[#111915]">Help &amp; Complaints</h2>
                       </div>
                       <Link to="/complaints" className="text-xs font-semibold text-[#163829] hover:underline">
                         Open
@@ -667,193 +728,369 @@ export const DashboardPage: React.FC = () => {
       {/* ===================================================================== */}
       {/* STAFF VIEW (ADMIN / HOD / TEACHER / FEE DEPT)                         */}
       {/* ===================================================================== */}
-      {!isFamilyView && (
-        <>
-          <section className="rounded-2xl bg-[#163829] text-white p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 border border-[#214E3A]">
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="px-2.5 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider bg-[#F1ECE3] text-[#12291F]">
-                  {currentUser.role === 'admin'
-                    ? 'Principal • Main Admin'
-                    : `${currentUser.role.replace('_', ' ')} Workspace`}
-                </span>
-                <span className="text-xs text-[#E6DEC8] font-medium tabular-nums">
-                  {scopedStudents.length} Students in Scope
-                </span>
-              </div>
-              <h1 className="text-xl sm:text-2xl font-bold mt-2 tracking-tight">
-                {currentUser.fullName}
-              </h1>
-              <p className="text-xs text-white/80 mt-1 max-w-2xl">
-                {currentUser.role === 'admin' && 'School-wide visibility across Primary & High School wings, fee collections, and escalated SLA tickets.'}
-                {currentUser.role === 'hod' && `Branch-scoped oversight strictly for ${currentUser.departmentName}.`}
-                {currentUser.role === 'teacher' && `Class Teacher for ${currentUser.classTeacherSection} • Teaching sections: ${currentUser.assignedSections?.join(', ')}.`}
-                {currentUser.role === 'fee_dept' && 'Institutional fee ledger, late-joiner onboarding, bulk reminders, and collection analytics.'}
-              </p>
-            </div>
+      {!isFamilyView && (() => {
+        const staffQuickSteps =
+          currentUser.role === 'teacher'
+            ? [
+                {
+                  to: '/students',
+                  title: unlinkedStudents.length > 0 ? `Verify ${unlinkedStudents.length} New Admission${unlinkedStudents.length === 1 ? '' : 's'}` : 'View Section Roster',
+                  desc: unlinkedStudents.length > 0
+                    ? 'Confirm student details added by Fee Office and assign Roll #.'
+                    : 'Browse student profiles and contact details in your sections.',
+                  badge: unlinkedStudents.length > 0 ? `${unlinkedStudents.length} Waiting` : null
+                },
+                {
+                  to: '/academics',
+                  title: 'Post Homework & Enter Marks',
+                  desc: `Assign today’s classwork, record exam scores, or send remarks for ${currentUser.classTeacherSection}.`,
+                  badge: null
+                },
+                {
+                  to: '/academics',
+                  title: `Check Students Needing Help (${actionNeededStudents.length})`,
+                  desc: 'Follow up on low attendance, low marks, or overdue tuition balances.',
+                  badge: actionNeededStudents.length > 0 ? 'Review' : null
+                },
+                {
+                  to: '/bus',
+                  title: 'Mark Left Early & View Bus Routes',
+                  desc: 'Log early student departures so Bus Staff and Parents update automatically.',
+                  badge: null
+                }
+              ]
+            : currentUser.role === 'fee_dept'
+            ? [
+                {
+                  to: '/fees',
+                  title: 'Collect Fees & Download Receipts',
+                  desc: 'Search any student, record Cash/UPI/Bank payments, and print PDF receipts.',
+                  badge: `${scopedInvoices.filter(i => i.balanceAmount > 0).length} Pending`
+                },
+                {
+                  to: '/students',
+                  title: 'Add New or Late-Joiner Student',
+                  desc: 'Set up student fee account so their Class Teacher can activate the portal.',
+                  badge: null
+                },
+                {
+                  to: '/fees',
+                  title: 'Send Fee Due Reminders',
+                  desc: 'Select unpaid or overdue families and notify both Parent & Class Teacher.',
+                  badge: null
+                }
+              ]
+            : currentUser.role === 'hod'
+            ? [
+                {
+                  to: '/faculty',
+                  title: `Inspect ${currentUser.branch} Classes & Teachers`,
+                  desc: 'View the Class Teacher and 6 Subject Teachers assigned to each section.',
+                  badge: null
+                },
+                {
+                  to: '/complaints',
+                  title: 'Reply to Parent Complaints',
+                  desc: `Review open or escalated parent issues across ${currentUser.branch} classes.`,
+                  badge: openCount + escalatedCount > 0 ? `${openCount + escalatedCount} Open` : null
+                },
+                {
+                  to: '/notices',
+                  title: 'Message Class Parents or Teachers',
+                  desc: 'Send targeted updates strictly to parents or teachers of a specific class.',
+                  badge: null
+                }
+              ]
+            : [
+                {
+                  to: '/complaints',
+                  title: 'Review Escalated Parent Tickets',
+                  desc: 'Tickets unanswered for 3 days route directly to the Principal’s desk.',
+                  badge: escalatedCount > 0 ? `${escalatedCount} Escalated` : null
+                },
+                {
+                  to: '/faculty',
+                  title: 'Browse All Classes & Faculty',
+                  desc: 'Inspect both Primary (1–5) and High School (6–10) teacher assignments.',
+                  badge: null
+                },
+                {
+                  to: '/settings',
+                  title: 'School Permissions & Info',
+                  desc: 'Adjust who can access which screens, message rules, and school branding.',
+                  badge: null
+                }
+              ];
 
-            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-              {(currentUser.role === 'teacher' || currentUser.role === 'fee_dept') && (
-                <Link
-                  to="/students"
-                  className="px-4 py-2.5 rounded-xl text-xs font-semibold text-[#12291F] bg-[#F1ECE3] hover:bg-white flex items-center gap-2 transition-colors btn-tactile"
-                >
-                  <UserPlus className="w-4 h-4" />
-                  <span>
-                    {currentUser.role === 'teacher'
-                      ? `Match Fee Student (${unlinkedStudents.length})`
-                      : 'Enroll Late Joiner'}
+        const primaryAction =
+          currentUser.role === 'teacher'
+            ? {
+                to: unlinkedStudents.length > 0 ? '/students' : '/academics',
+                label: unlinkedStudents.length > 0 ? `Verify Admission (${unlinkedStudents.length})` : 'Open Classwork & Marks'
+              }
+            : currentUser.role === 'fee_dept'
+            ? { to: '/fees', label: 'Collect Fee Payment' }
+            : currentUser.role === 'hod'
+            ? { to: '/faculty', label: 'Classes & Teachers' }
+            : { to: '/complaints', label: escalatedCount > 0 ? `Review Escalations (${escalatedCount})` : 'View Help & Complaints' };
+
+        return (
+          <>
+            {/* Unboxed Architectural Title Row */}
+            <section className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-1">
+              <div className="space-y-1.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="px-2.5 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider bg-[#163829] text-[#F1ECE3]">
+                    {currentUser.role === 'admin'
+                      ? 'Principal • Whole School'
+                      : currentUser.role === 'fee_dept'
+                      ? 'Fee Accounts Office'
+                      : currentUser.role === 'hod'
+                      ? `${currentUser.branch} Wing Head`
+                      : `Class Teacher • ${currentUser.classTeacherSection}`}
                   </span>
-                </Link>
-              )}
-              {currentUser.role === 'admin' && (
-                <Link
-                  to="/complaints"
-                  className="px-4 py-2.5 rounded-xl text-xs font-semibold text-[#12291F] bg-[#F1ECE3] hover:bg-white flex items-center gap-2 transition-colors btn-tactile"
-                >
-                  <ShieldAlert className="w-4 h-4" />
-                  <span>{escalatedCount} Escalated Tickets</span>
-                </Link>
-              )}
-            </div>
-          </section>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="halden-surface p-5 rounded-2xl">
-              <div className="flex items-center justify-between text-[#58635D]">
-                <span className="text-[11px] font-bold uppercase tracking-wider">Students in Scope</span>
-                <Users className="w-4 h-4 text-[#163829]" />
-              </div>
-              <div className="mt-3">
-                <span className="text-2xl font-bold text-[#111915] tabular-nums">{scopedStudents.length}</span>
-                <span className="text-xs text-[#58635D] ml-2 font-medium">Enrolled</span>
-              </div>
-              <p className="mt-2 text-xs font-semibold text-[#163829]">
-                {unlinkedStudents.length} awaiting fee portal match
-              </p>
-            </div>
-
-            <div className="bg-[#163829] text-white border border-[#214E3A] p-5 rounded-2xl">
-              <div className="flex items-center justify-between text-[#E6DEC8]">
-                <span className="text-[11px] font-bold uppercase tracking-wider">Fee Collected</span>
-                <TrendingUp className="w-4 h-4 text-[#F1ECE3]" />
-              </div>
-              <div className="mt-3 flex items-baseline gap-2">
-                <span className="text-2xl font-bold text-white tabular-nums">
-                  ₹{(totalFeeCollected / 100000).toFixed(2)}L
-                </span>
-                <span className="text-xs font-bold text-[#F1ECE3] tabular-nums">{collectionPct}%</span>
-              </div>
-              <div className="w-full bg-black/25 rounded-full h-2 mt-2.5 overflow-hidden">
-                <div
-                  className="bg-[#F1ECE3] h-2 rounded-full"
-                  style={{ width: `${Math.min(collectionPct, 100)}%` }}
-                />
-              </div>
-            </div>
-
-            <div className="halden-surface p-5 rounded-2xl">
-              <div className="flex items-center justify-between text-[#58635D]">
-                <span className="text-[11px] font-bold uppercase tracking-wider">Helpdesk SLA</span>
-                <ShieldAlert className="w-4 h-4 text-rose-700" />
-              </div>
-              <div className="mt-3 flex items-baseline gap-2">
-                <span className="text-2xl font-bold text-[#111915] tabular-nums">{escalatedCount}</span>
-                <span className="text-xs font-semibold text-rose-700">Escalated</span>
-              </div>
-              <p className="mt-2 text-xs text-[#58635D]">
-                {openCount} open within 3-day window
-              </p>
-            </div>
-
-            <div className="halden-surface p-5 rounded-2xl">
-              <div className="flex items-center justify-between text-[#58635D]">
-                <span className="text-[11px] font-bold uppercase tracking-wider">Action-Needed</span>
-                <AlertTriangle className="w-4 h-4 text-rose-700" />
-              </div>
-              <div className="mt-3 flex items-baseline gap-2">
-                <span className="text-2xl font-bold text-[#111915] tabular-nums">{actionNeededStudents.length}</span>
-                <span className="text-xs font-semibold text-rose-700">Flagged</span>
-              </div>
-              <Link to="/academics" className="mt-2 text-xs text-[#163829] font-semibold hover:underline block">
-                Review Flagged Students →
-              </Link>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            <div className="halden-surface p-5 rounded-2xl space-y-3.5">
-              <div className="flex items-center justify-between border-b border-[#E5E7E4] pb-3">
-                <div className="flex items-center gap-2">
-                  <FileText className="w-4 h-4 text-[#163829]" />
-                  <h2 className="text-sm font-bold text-[#111915]">Scoped Notices</h2>
+                  <span className="px-2.5 py-0.5 rounded-md bg-[#F1ECE3] border border-[#DCD2C0] text-[#6E5A44] text-[11px] font-semibold tabular-nums">
+                    {scopedStudents.length} Students
+                  </span>
                 </div>
-                <Link to="/notices" className="text-xs text-[#163829] hover:underline font-semibold flex items-center gap-1">
-                  <span>View All</span>
+                <h1 className="text-2xl sm:text-3xl font-bold text-[#111915] tracking-tight">
+                  {currentUser.fullName}
+                </h1>
+                <p className="text-xs sm:text-sm text-[#58635D]">
+                  {currentUser.role === 'admin' && 'School-wide snapshot across Classes 1–10, tuition collections, and escalated parent tickets.'}
+                  {currentUser.role === 'hod' && `Daily oversight for ${currentUser.departmentName} — classes, teachers, notices, and complaints.`}
+                  {currentUser.role === 'teacher' && `Teaching sections: ${currentUser.assignedSections?.join(', ')} • Daily classwork, marks, and new student checks.`}
+                  {currentUser.role === 'fee_dept' && 'Collect student payments, download PDF receipts, enroll late joiners, and dispatch fee reminders.'}
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                <Link
+                  to="/notices"
+                  className="px-4 py-2.5 rounded-xl text-xs font-semibold bg-white hover:bg-[#F1ECE3] text-[#111915] border border-[#E5E7E4] transition-colors btn-tactile"
+                >
+                  Notices
+                </Link>
+                <Link
+                  to={primaryAction.to}
+                  className="px-4 py-2.5 rounded-xl text-xs font-semibold bg-[#163829] hover:bg-[#214E3A] text-white flex items-center gap-2 transition-colors btn-tactile"
+                >
+                  <span>{primaryAction.label}</span>
+                  <ArrowUpRight className="w-3.5 h-3.5 text-[#F1ECE3]" />
+                </Link>
+              </div>
+            </section>
+
+            {/* Unified Single-Sheet 4-Column Divided KPI Strip */}
+            <section className="bg-white rounded-2xl border border-[#E5E7E4] overflow-hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#E5E7E4]">
+              <div className="p-5 flex flex-col justify-between">
+                <div>
+                  <span className="text-xs font-semibold text-[#58635D]">Students</span>
+                  <div className="mt-2 flex items-baseline gap-2">
+                    <span className="text-2xl sm:text-3xl font-bold text-[#111915] tabular-nums">
+                      {scopedStudents.length}
+                    </span>
+                    <span className="text-xs text-[#58635D]">Enrolled</span>
+                  </div>
+                  <p className="mt-1.5 text-xs text-[#163829] font-medium">
+                    {unlinkedStudents.length === 0
+                      ? 'All portals verified'
+                      : `${unlinkedStudents.length} waiting for verification`}
+                  </p>
+                </div>
+                <Link to="/students" className="mt-4 text-xs font-semibold text-[#163829] hover:underline inline-flex items-center gap-1">
+                  <span>Open Student Roster</span>
                   <ArrowUpRight className="w-3.5 h-3.5" />
                 </Link>
               </div>
-              <div className="space-y-2.5">
-                {scopedNotices.slice(0, 3).map(notice => (
-                  <div key={notice.id} className="p-3.5 rounded-xl bg-[#F5F6F4] border border-[#E5E7E4]">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#F1ECE3] border border-[#DCD2C0] text-[#6E5A44]">
-                        {notice.category}
-                      </span>
-                      <span className="text-[11px] text-[#58635D]">{notice.audienceTargetName}</span>
-                    </div>
-                    <h3 className="text-xs font-bold text-[#111915] mt-1.5">{notice.title}</h3>
-                    <p className="text-xs text-[#58635D] mt-1 line-clamp-2">{notice.body}</p>
+
+              <div className="p-5 flex flex-col justify-between bg-[#163829] text-white">
+                <div>
+                  <span className="text-xs font-semibold text-[#E6DEC8]">Fees Collected</span>
+                  <div className="mt-2 flex items-baseline gap-2">
+                    <span className="text-2xl sm:text-3xl font-bold tabular-nums">
+                      ₹{(totalFeeCollected / 100000).toFixed(2)}L
+                    </span>
+                    <span className="text-xs font-bold text-[#F1ECE3] tabular-nums">{collectionPct}%</span>
                   </div>
+                  <div className="w-full bg-black/25 rounded-full h-1.5 mt-2.5 overflow-hidden">
+                    <div
+                      className="bg-[#F1ECE3] h-1.5 rounded-full"
+                      style={{ width: `${Math.min(collectionPct, 100)}%` }}
+                    />
+                  </div>
+                </div>
+                <Link to="/fees" className="mt-4 text-xs font-semibold text-[#F1ECE3] hover:underline inline-flex items-center gap-1">
+                  <span>Open Fee Ledger</span>
+                  <ArrowUpRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+
+              <div className="p-5 flex flex-col justify-between">
+                <div>
+                  <span className="text-xs font-semibold text-[#58635D]">Parent Complaints</span>
+                  <div className="mt-2 flex items-baseline gap-2">
+                    <span className="text-2xl sm:text-3xl font-bold text-[#111915] tabular-nums">
+                      {openCount + escalatedCount}
+                    </span>
+                    <span className="text-xs font-semibold text-rose-700 tabular-nums">
+                      {escalatedCount > 0 ? `${escalatedCount} escalated` : 'All within 3 days'}
+                    </span>
+                  </div>
+                  <p className="mt-1.5 text-xs text-[#58635D]">
+                    {openCount} awaiting initial reply
+                  </p>
+                </div>
+                <Link to="/complaints" className="mt-4 text-xs font-semibold text-[#163829] hover:underline inline-flex items-center gap-1">
+                  <span>Reply to Tickets</span>
+                  <ArrowUpRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+
+              <div className="p-5 flex flex-col justify-between">
+                <div>
+                  <span className="text-xs font-semibold text-[#58635D]">Students Needing Help</span>
+                  <div className="mt-2 flex items-baseline gap-2">
+                    <span className="text-2xl sm:text-3xl font-bold text-[#111915] tabular-nums">
+                      {actionNeededStudents.length}
+                    </span>
+                    <span className="text-xs text-[#58635D]">Flagged</span>
+                  </div>
+                  <p className="mt-1.5 text-xs text-[#58635D]">
+                    Low marks, attendance, or overdue fee
+                  </p>
+                </div>
+                <Link to="/academics" className="mt-4 text-xs font-semibold text-[#163829] hover:underline inline-flex items-center gap-1">
+                  <span>Review Flagged List</span>
+                  <ArrowUpRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+            </section>
+
+            {/* Guided "What to Do Today" 3-Step Cards */}
+            <section className="space-y-3">
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-bold text-[#111915]">What You Can Do Next</h2>
+                <span className="text-xs text-[#58635D]">Pick a task to jump straight in</span>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {staffQuickSteps.map((step, idx) => (
+                  <Link
+                    key={step.title}
+                    to={step.to}
+                    className="halden-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3 group"
+                  >
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-bold text-[#6E5A44] bg-[#F1ECE3] border border-[#DCD2C0] px-2 py-0.5 rounded tabular-nums">
+                          Step {idx + 1}
+                        </span>
+                        {step.badge && (
+                          <span className="text-[11px] font-bold text-[#163829] bg-[#F5F6F4] border border-[#E5E7E4] px-2 py-0.5 rounded tabular-nums">
+                            {step.badge}
+                          </span>
+                        )}
+                      </div>
+                      <h3 className="text-sm font-bold text-[#111915] group-hover:text-[#163829] pt-1">
+                        {step.title}
+                      </h3>
+                      <p className="text-xs text-[#58635D] leading-relaxed">
+                        {step.desc}
+                      </p>
+                    </div>
+                    <span className="text-xs font-semibold text-[#163829] inline-flex items-center gap-1">
+                      <span>Open</span>
+                      <ArrowUpRight className="w-3.5 h-3.5" />
+                    </span>
+                  </Link>
                 ))}
               </div>
-            </div>
+            </section>
 
-            <div className="halden-surface p-5 rounded-2xl space-y-3.5">
-              <div className="flex items-center justify-between border-b border-[#E5E7E4] pb-3">
-                <div className="flex items-center gap-2">
-                  <Clock className="w-4 h-4 text-rose-700" />
-                  <h2 className="text-sm font-bold text-[#111915]">Scoped Helpdesk Queue</h2>
+            {/* Balanced 2-Column Activity Stream: Notices & Complaints */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+              <div className="lg:col-span-6 halden-surface p-5 rounded-2xl space-y-3.5">
+                <div className="flex items-center justify-between border-b border-[#E5E7E4] pb-3">
+                  <div className="flex items-center gap-2">
+                    <FileText className="w-4 h-4 text-[#163829]" />
+                    <h2 className="text-sm font-bold text-[#111915]">Recent Notices</h2>
+                  </div>
+                  <Link to="/notices" className="text-xs text-[#163829] hover:underline font-semibold flex items-center gap-1">
+                    <span>Open Inbox</span>
+                    <ArrowUpRight className="w-3.5 h-3.5" />
+                  </Link>
                 </div>
-                <Link to="/complaints" className="text-xs text-[#163829] hover:underline font-semibold flex items-center gap-1">
-                  <span>All Tickets</span>
-                  <ArrowUpRight className="w-3.5 h-3.5" />
-                </Link>
-              </div>
-              <div className="space-y-2.5">
-                {scopedComplaints.length === 0 ? (
-                  <p className="text-xs text-[#58635D] py-8 text-center">No tickets in your branch/section queue.</p>
-                ) : (
-                  scopedComplaints.slice(0, 3).map(comp => (
-                    <div
-                      key={comp.id}
-                      className={`p-3.5 rounded-xl border ${
-                        comp.status === 'escalated' ? 'bg-rose-50 border-rose-200' : 'bg-[#F5F6F4] border-[#E5E7E4]'
-                      }`}
+                <div className="space-y-2.5">
+                  {scopedNotices.slice(0, 3).map(notice => (
+                    <Link
+                      key={notice.id}
+                      to="/notices"
+                      className="block p-3.5 rounded-xl bg-[#F5F6F4] border border-[#E5E7E4] hover:border-[#163829] transition-colors"
                     >
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-[#111915] tabular-nums">#{comp.ticketNo}</span>
-                        <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
-                          comp.status === 'escalated' ? 'bg-rose-700 text-white' :
-                          comp.status === 'replied' ? 'bg-[#F1ECE3] text-[#6E5A44]' :
-                          comp.status === 'resolved' ? 'bg-emerald-100 text-emerald-800' : 'bg-[#163829] text-white'
-                        }`}>
-                          {comp.status}
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#F1ECE3] border border-[#DCD2C0] text-[#6E5A44]">
+                          {notice.category}
                         </span>
+                        <span className="text-[11px] text-[#58635D] truncate">{notice.audienceTargetName}</span>
                       </div>
-                      <h3 className="text-xs font-bold text-[#111915] mt-1.5">{comp.subject}</h3>
-                      <div className="mt-1.5 flex items-center justify-between text-[11px] text-[#58635D]">
-                        <span>{comp.studentName} ({comp.className}-{comp.sectionName})</span>
-                        <span>{comp.assignedToName}</span>
-                      </div>
+                      <h3 className="text-xs font-bold text-[#111915] mt-1.5 line-clamp-1">{notice.title}</h3>
+                      <p className="text-xs text-[#58635D] mt-1 line-clamp-2">{notice.body}</p>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+
+              <div className="lg:col-span-6 halden-surface p-5 rounded-2xl space-y-3.5">
+                <div className="flex items-center justify-between border-b border-[#E5E7E4] pb-3">
+                  <div className="flex items-center gap-2">
+                    <Clock className="w-4 h-4 text-[#163829]" />
+                    <h2 className="text-sm font-bold text-[#111915]">Help &amp; Complaints Queue</h2>
+                  </div>
+                  <Link to="/complaints" className="text-xs text-[#163829] hover:underline font-semibold flex items-center gap-1">
+                    <span>View All</span>
+                    <ArrowUpRight className="w-3.5 h-3.5" />
+                  </Link>
+                </div>
+                <div className="space-y-2.5">
+                  {scopedComplaints.length === 0 ? (
+                    <div className="p-6 rounded-xl border border-dashed border-[#E5E7E4] text-center text-xs text-[#58635D]">
+                      No open parent complaints in your wing or section right now.
                     </div>
-                  ))
-                )}
+                  ) : (
+                    scopedComplaints.slice(0, 3).map(comp => (
+                      <Link
+                        key={comp.id}
+                        to="/complaints"
+                        className={`block p-3.5 rounded-xl border transition-colors ${
+                          comp.status === 'escalated'
+                            ? 'bg-rose-50/70 border-rose-200 hover:border-rose-400'
+                            : 'bg-[#F5F6F4] border-[#E5E7E4] hover:border-[#163829]'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-bold text-[#111915] tabular-nums">#{comp.ticketNo}</span>
+                          <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                            comp.status === 'escalated' ? 'bg-rose-700 text-white' :
+                            comp.status === 'replied' ? 'bg-[#F1ECE3] text-[#6E5A44]' :
+                            comp.status === 'resolved' ? 'bg-[#DCFCE7] text-[#163829]' : 'bg-[#163829] text-white'
+                          }`}>
+                            {comp.status}
+                          </span>
+                        </div>
+                        <h3 className="text-xs font-bold text-[#111915] mt-1.5 line-clamp-1">{comp.subject}</h3>
+                        <div className="mt-1.5 flex items-center justify-between text-[11px] text-[#58635D]">
+                          <span>{comp.studentName} ({comp.className}-{comp.sectionName})</span>
+                          <span>{comp.assignedToName}</span>
+                        </div>
+                      </Link>
+                    ))
+                  )}
+                </div>
               </div>
             </div>
-          </div>
-        </>
-      )}
+          </>
+        );
+      })()}
     </div>
   );
 };

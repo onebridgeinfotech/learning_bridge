@@ -71,3 +71,12 @@ npm run preview
 5. Environment variables (optional if using live Supabase):
    - `VITE_SUPABASE_URL`
    - `VITE_SUPABASE_ANON_KEY`
+
+### Deploying to Vercel (Configured via `vercel.json`)
+1. Import the GitHub repository in Vercel (or run `npx vercel` locally).
+2. `vercel.json` automatically configures `Vite`, `npm run build`, output directory `dist`, SPA route rewrites (`/bus`, `/fees`, `/students`, etc. -> `/index.html`), and immutable `/assets/*` caching headers.
+3. Environment variables (optional for Demo Mode; required for live Supabase):
+   - `VITE_SUPABASE_URL`
+   - `VITE_SUPABASE_ANON_KEY`
+   - `VITE_MAPLIBRE_STYLE_URL` *(optional override for map tiles)*
+4. *(Note: Vercel's free Hobby plan is for personal/non-commercial evaluation; commercial school deployments require Vercel Pro or Cloudflare Pages.)*

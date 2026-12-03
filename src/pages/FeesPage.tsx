@@ -247,31 +247,50 @@ export const FeesPage: React.FC = () => {
 
   return (
     <div className="space-y-6 text-left">
-      {/* Halden Graphite Header */}
-      <div className="halden-graphite-panel p-6 rounded-2xl flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-[#163829] text-white">
-              Fee Ledger & Analytics
-            </span>
-            <span className="text-xs text-white/80 font-medium">Zero Payment Gateway Charges</span>
+      {/* Unboxed Architectural Title Row + Underline Tab Strip */}
+      <div className="space-y-4">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="px-2.5 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider bg-[#163829] text-[#F1ECE3]">
+                {isFamilyView ? 'Fees & Receipts' : 'Fee Office'}
+              </span>
+              <span className="text-xs text-[#58635D] font-medium">
+                Direct school collection • Zero payment gateway charges
+              </span>
+            </div>
+            <h1 className="text-2xl font-bold text-[#111915] tracking-tight">
+              {isFamilyView ? 'Fee Invoices & PDF Receipts' : 'Fee Collection & Reminders'}
+            </h1>
+            <p className="text-xs sm:text-sm text-[#58635D]">
+              {isFamilyView
+                ? 'Check remaining fees, due dates, and download official PDF payment receipts.'
+                : 'Search students to collect payments, download PDF receipts, send due reminders, or check collection totals.'}
+            </p>
           </div>
-          <h1 className="text-2xl font-extrabold text-[#FFFFFF] mt-1.5 tracking-tight">
-            {isFamilyView ? 'Fee Invoices & Receipts' : 'Fee Management, Bulk Reminders & Analytics'}
-          </h1>
-          <p className="text-xs text-white/75 mt-1">
-            {isFamilyView
-              ? 'View remaining balance, last date to clear dues, and download official PDF receipts.'
-              : 'Record manual payments, trigger simultaneous Parent + Teacher defaulter notices, and inspect real-time collections.'}
-          </p>
+
+          {canManageFees && activeTab !== 'analytics' && (
+            <button
+              type="button"
+              onClick={() => {
+                selectAllOverdue();
+                setIsBulkModalOpen(true);
+              }}
+              className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#163829] hover:bg-[#214E3A] text-white flex items-center gap-2 cursor-pointer btn-tactile shrink-0"
+            >
+              <Send className="w-3.5 h-3.5 text-[#F1ECE3]" />
+              <span>Remind Overdue ({scopedInvoicesAll.filter(i => i.status === 'overdue').length})</span>
+            </button>
+          )}
         </div>
 
-        <div className="flex flex-wrap items-center bg-black/35 rounded-xl p-1 border border-white/15">
+        {/* Full-Width 1px Underline Tab Bar */}
+        <div className="border-b border-[#E5E7E4] flex items-center gap-6 overflow-x-auto">
           {[
-            { id: 'invoices', label: `Invoices (${visibleInvoices.length})` },
-            { id: 'analytics', label: 'Fee Analytics', show: canManageFees },
-            { id: 'structures', label: 'Structures', show: !isFamilyView },
-            { id: 'payments', label: `Receipts (${visiblePayments.length})` }
+            { id: 'invoices', label: `Fee Ledger (${visibleInvoices.length})` },
+            { id: 'analytics', label: 'Collection Summary', show: canManageFees },
+            { id: 'structures', label: 'Class Fee Rates', show: !isFamilyView },
+            { id: 'payments', label: `Receipt History (${visiblePayments.length})` }
           ]
             .filter(t => t.show !== false)
             .map(tab => {
@@ -279,39 +298,34 @@ export const FeesPage: React.FC = () => {
               return (
                 <button
                   key={tab.id}
+                  type="button"
                   onClick={() => setActiveTab(tab.id as any)}
-                  className={`relative px-3.5 py-2 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
-                    active ? 'text-white' : 'text-white/80 hover:text-white'
+                  className={`relative pb-3 text-xs sm:text-[13px] whitespace-nowrap cursor-pointer transition-colors ${
+                    active ? 'font-bold text-[#12291F]' : 'font-medium text-[#58635D] hover:text-[#111915]'
                   }`}
                 >
-                  {active && (
-                    <motion.span
-                      layoutId="feesTabPill"
-                      transition={{ type: 'spring', stiffness: 360, damping: 30 }}
-                      className="absolute inset-0 rounded-lg bg-[#163829]"
-                    />
-                  )}
-                  <span className="relative z-10">{tab.label}</span>
+                  {tab.label}
+                  {active && <span className="absolute inset-x-0 bottom-0 h-0.5 bg-[#163829] rounded-full" />}
                 </button>
               );
             })}
         </div>
       </div>
 
-      {/* BULK CONFIRMATION BANNER */}
+      {/* Confirmation Banner */}
       {bulkConfirmation && (
-        <div className="p-4 rounded-2xl bg-[#163829]/10 border border-[#163829]/30 text-[#12291F] text-xs font-bold flex items-center justify-between gap-3">
+        <div className="p-4 rounded-2xl bg-[#DCFAE5] border border-[#BBF7D0] text-[#04250E] text-xs font-semibold flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 text-[#163829] shrink-0" />
             <span>{bulkConfirmation}</span>
           </div>
-          <button onClick={() => setBulkConfirmation(null)} className="text-[#58635D] hover:text-[#12291F] cursor-pointer">
+          <button type="button" onClick={() => setBulkConfirmation(null)} aria-label="Dismiss notification" className="text-[#04250E]/70 hover:text-[#04250E] cursor-pointer">
             <X className="w-4 h-4" />
           </button>
         </div>
       )}
 
-      {/* TAB 1: INVOICES + MULTI-SELECT BULK DEFAULTER NOTICE */}
+      {/* TAB 1: FEE LEDGER */}
       {activeTab === 'invoices' && (
         <>
           {!isFamilyView && (
@@ -321,40 +335,43 @@ export const FeesPage: React.FC = () => {
                   <Search className="w-4 h-4 text-[#58635D] absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
-                    placeholder="Search student, invoice #, ID..."
+                    placeholder="Search student, invoice #, or ID..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full pl-9 pr-3 py-2 rounded-xl text-xs bg-[#FFFFFF] border border-[#E5E7E4] text-[#12291F] placeholder-[#58635D] focus:outline-none focus:border-[#163829]"
+                    className="w-full h-9 pl-9 pr-3 rounded-xl text-xs bg-white border border-[#D1D5DB] text-[#111915] placeholder-[#58635D] focus:outline-none focus:border-[#163829]"
                   />
                 </div>
 
                 {canManageFees && (
                   <div className="flex items-center gap-1.5">
                     <button
+                      type="button"
                       onClick={selectAllOverdue}
-                      className="px-2.5 py-2 rounded-xl text-xs font-bold bg-[#FFFFFF] border border-[#E5E7E4] text-rose-700 hover:bg-rose-50 cursor-pointer"
+                      className="h-9 px-3 rounded-xl text-xs font-semibold bg-white border border-[#D1D5DB] text-[#831C1E] hover:bg-[#FFEDEA] cursor-pointer transition-colors"
                     >
-                      Select Overdue ({scopedInvoicesAll.filter(i => i.status === 'overdue').length})
+                      Pick Overdue ({scopedInvoicesAll.filter(i => i.status === 'overdue').length})
                     </button>
                     <button
+                      type="button"
                       onClick={selectAllPending}
-                      className="px-2.5 py-2 rounded-xl text-xs font-bold bg-[#FFFFFF] border border-[#E5E7E4] text-[#12291F] hover:bg-[#F5F6F4] cursor-pointer"
+                      className="h-9 px-3 rounded-xl text-xs font-semibold bg-white border border-[#D1D5DB] text-[#111915] hover:bg-[#F1ECE3] cursor-pointer transition-colors"
                     >
-                      Select All Pending
+                      Pick All Unpaid
                     </button>
                   </div>
                 )}
               </div>
 
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5 flex-wrap">
                 {(['all', 'overdue', 'partial', 'due', 'paid'] as const).map(st => (
                   <button
                     key={st}
+                    type="button"
                     onClick={() => setStatusFilter(st)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-bold uppercase cursor-pointer transition-colors border ${
+                    className={`h-8 px-3 rounded-lg text-xs font-semibold capitalize cursor-pointer transition-colors border ${
                       statusFilter === st
-                        ? 'bg-[#12291F] text-white border-[#12291F]'
-                        : 'bg-[#FFFFFF] text-[#58635D] border-[#E5E7E4] hover:bg-[#F5F6F4]'
+                        ? 'bg-[#163829] text-white border-[#163829]'
+                        : 'bg-white text-[#58635D] border-[#E5E7E4] hover:bg-[#F1ECE3] hover:text-[#111915]'
                     }`}
                   >
                     {st}
@@ -364,150 +381,154 @@ export const FeesPage: React.FC = () => {
             </div>
           )}
 
-          {/* SLICE 3 FLOATING BULK ACTION BAR */}
-          <AnimatePresence>
-            {canManageFees && selectedInvoiceIds.length > 0 && (
-              <motion.div
-                initial={{ opacity: 0, y: -8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                className="halden-klein-panel p-4 rounded-2xl flex flex-wrap items-center justify-between gap-3"
-              >
-                <div className="text-xs font-bold">
-                  <span className="tabular-nums">{selectedInvoiceIds.length} Pending Account(s) Selected</span>
-                  <span className="mx-2 opacity-60">•</span>
-                  <span className="tabular-nums">
-                    Total Due: ₹{invoices.filter(i => selectedInvoiceIds.includes(i.id)).reduce((s, i) => s + i.balanceAmount, 0).toLocaleString('en-IN')}
-                  </span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => setSelectedInvoiceIds([])}
-                    className="px-3 py-1.5 rounded-lg text-xs font-bold bg-white/15 hover:bg-white/25 text-white cursor-pointer"
-                  >
-                    Clear
-                  </button>
-                  <motion.button
-                    whileTap={{ scale: 0.96 }}
-                    onClick={() => setIsBulkModalOpen(true)}
-                    className="px-4 py-2 rounded-xl text-xs font-extrabold bg-[#12291F] text-white hover:bg-black flex items-center gap-2 shadow-md cursor-pointer"
-                  >
-                    <Send className="w-3.5 h-3.5" />
-                    <span>Send Bulk Notice (Parents + Teachers)</span>
-                  </motion.button>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
+          {/* Selection Action Bar */}
+          {canManageFees && selectedInvoiceIds.length > 0 && (
+            <div className="bg-[#163829] text-white p-4 rounded-2xl flex flex-wrap items-center justify-between gap-3">
+              <div className="text-xs font-semibold">
+                <span className="tabular-nums">{selectedInvoiceIds.length} unpaid account{selectedInvoiceIds.length === 1 ? '' : 's'} selected</span>
+                <span className="mx-2 opacity-60">•</span>
+                <span className="tabular-nums text-[#F1ECE3]">
+                  Total Due: ₹{invoices.filter(i => selectedInvoiceIds.includes(i.id)).reduce((s, i) => s + i.balanceAmount, 0).toLocaleString('en-IN')}
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSelectedInvoiceIds([])}
+                  className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/15 hover:bg-white/25 text-white cursor-pointer"
+                >
+                  Clear
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsBulkModalOpen(true)}
+                  className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#F1ECE3] text-[#12291F] hover:bg-white flex items-center gap-2 cursor-pointer btn-tactile"
+                >
+                  <Send className="w-3.5 h-3.5" />
+                  <span>Send Fee Reminder (Parents + Teachers)</span>
+                </button>
+              </div>
+            </div>
+          )}
 
           <div className="halden-surface rounded-2xl overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-[#F5F6F4]/60 text-[#58635D] font-bold border-b border-[#E5E7E4] uppercase tracking-wider text-[11px]">
+                <thead className="text-[#58635D] font-semibold border-b border-[#E5E7E4] text-xs">
                   <tr>
                     {canManageFees && <th className="py-3.5 px-3 w-10">Pick</th>}
                     <th className="py-3.5 px-4">Invoice #</th>
                     <th className="py-3.5 px-4">Student</th>
                     <th className="py-3.5 px-4">Class</th>
-                    <th className="py-3.5 px-4">Last Date</th>
+                    <th className="py-3.5 px-4">Due Date</th>
                     <th className="py-3.5 px-4 text-right">Total</th>
                     <th className="py-3.5 px-4 text-right">Paid</th>
                     <th className="py-3.5 px-4 text-right">Balance</th>
                     <th className="py-3.5 px-4">Status</th>
-                    <th className="py-3.5 px-4 text-right">Actions</th>
+                    <th className="py-3.5 px-4 text-right">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E5E7E4]/55">
-                  {paginatedInvoices.map(inv => {
-                    const isChecked = selectedInvoiceIds.includes(inv.id);
-                    return (
-                      <tr key={inv.id} className={`transition-colors ${isChecked ? 'bg-[#163829]/5' : 'hover:bg-[#F5F6F4]/45'}`}>
-                        {canManageFees && (
-                          <td className="py-3.5 px-3">
-                            <input
-                              type="checkbox"
-                              checked={isChecked}
-                              disabled={inv.balanceAmount <= 0}
-                              onChange={() => toggleInvoiceSelection(inv.id)}
-                              className="rounded border-[#E5E7E4] text-[#163829] cursor-pointer disabled:opacity-30"
-                            />
+                <tbody className="divide-y divide-[#ECEEEB]">
+                  {paginatedInvoices.length === 0 ? (
+                    <tr>
+                      <td colSpan={canManageFees ? 10 : 9} className="py-10 px-4 text-center text-sm text-[#58635D]">
+                        No invoices match your search or status filter.
+                      </td>
+                    </tr>
+                  ) : (
+                    paginatedInvoices.map(inv => {
+                      const isChecked = selectedInvoiceIds.includes(inv.id);
+                      return (
+                        <tr key={inv.id} className={`transition-colors ${isChecked ? 'bg-[#F1ECE3]/60' : 'hover:bg-[#F5F6F4]/60'}`}>
+                          {canManageFees && (
+                            <td className="py-3.5 px-3">
+                              <input
+                                type="checkbox"
+                                checked={isChecked}
+                                disabled={inv.balanceAmount <= 0}
+                                onChange={() => toggleInvoiceSelection(inv.id)}
+                                className="rounded border-[#D1D5DB] accent-[#163829] cursor-pointer disabled:opacity-30"
+                              />
+                            </td>
+                          )}
+                          <td className="py-3.5 px-4 font-semibold text-[#111915] tabular-nums">{inv.invoiceNo}</td>
+                          <td className="py-3.5 px-4">
+                            <span className="font-semibold text-[#111915] block">{inv.studentName}</span>
+                            <span className="text-[11px] text-[#58635D] tabular-nums">{inv.admissionNo}</span>
                           </td>
-                        )}
-                        <td className="py-3.5 px-4 font-bold text-[#12291F] tabular-nums">{inv.invoiceNo}</td>
-                        <td className="py-3.5 px-4">
-                          <span className="font-bold text-[#12291F] block">{inv.studentName}</span>
-                          <span className="text-[11px] text-[#58635D] tabular-nums">{inv.admissionNo}</span>
-                        </td>
-                        <td className="py-3.5 px-4 text-[#12291F] font-semibold">{inv.className}-{inv.sectionName}</td>
-                        <td className="py-3.5 px-4 text-[#58635D] tabular-nums">{inv.dueDate}</td>
-                        <td className="py-3.5 px-4 text-[#12291F] font-bold text-right tabular-nums">
-                          ₹{(inv.total - inv.concession).toLocaleString('en-IN')}
-                        </td>
-                        <td className="py-3.5 px-4 text-emerald-700 font-bold text-right tabular-nums">
-                          ₹{inv.paidAmount.toLocaleString('en-IN')}
-                        </td>
-                        <td className="py-3.5 px-4 text-rose-700 font-extrabold text-right tabular-nums">
-                          ₹{inv.balanceAmount.toLocaleString('en-IN')}
-                        </td>
-                        <td className="py-3.5 px-4">
-                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
-                            inv.status === 'paid' ? 'bg-emerald-100 text-emerald-800' :
-                            inv.status === 'partial' ? 'bg-[#163829]/10 text-[#163829]' :
-                            inv.status === 'overdue' ? 'bg-rose-700 text-white' : 'bg-amber-100 text-amber-900'
-                          }`}>
-                            {inv.status}
-                          </span>
-                        </td>
-                        <td className="py-3.5 px-4 text-right">
-                          {canManageFees && inv.balanceAmount > 0 && (
-                            <motion.button
-                              whileTap={{ scale: 0.96 }}
-                              onClick={() => handleOpenRecordModal(inv)}
-                              className="px-3 py-1.5 rounded-lg text-xs font-bold text-white bg-[#163829] hover:bg-[#12291F] transition-colors cursor-pointer"
-                            >
-                              Record Pay
-                            </motion.button>
-                          )}
+                          <td className="py-3.5 px-4 text-[#111915] font-medium">{inv.className}-{inv.sectionName}</td>
+                          <td className="py-3.5 px-4 text-[#58635D] tabular-nums">{inv.dueDate}</td>
+                          <td className="py-3.5 px-4 text-[#111915] font-medium text-right tabular-nums">
+                            ₹{(inv.total - inv.concession).toLocaleString('en-IN')}
+                          </td>
+                          <td className="py-3.5 px-4 text-[#163829] font-semibold text-right tabular-nums">
+                            ₹{inv.paidAmount.toLocaleString('en-IN')}
+                          </td>
+                          <td className={`py-3.5 px-4 font-bold text-right tabular-nums ${inv.balanceAmount > 0 ? 'text-[#831C1E]' : 'text-[#58635D]'}`}>
+                            ₹{inv.balanceAmount.toLocaleString('en-IN')}
+                          </td>
+                          <td className="py-3.5 px-4">
+                            <span className={`px-2 py-0.5 rounded-md text-[11px] font-semibold capitalize ${
+                              inv.status === 'paid' ? 'bg-[#DCFAE5] text-[#04250E]' :
+                              inv.status === 'partial' ? 'bg-[#F1ECE3] text-[#6E5A44]' :
+                              inv.status === 'overdue' ? 'bg-[#FFEDEA] text-[#831C1E]' : 'bg-[#FFFBEB] text-[#92400E]'
+                            }`}>
+                              {inv.status}
+                            </span>
+                          </td>
+                          <td className="py-3.5 px-4 text-right">
+                            {canManageFees && inv.balanceAmount > 0 && (
+                              <button
+                                type="button"
+                                onClick={() => handleOpenRecordModal(inv)}
+                                className="px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-[#163829] hover:bg-[#214E3A] transition-colors cursor-pointer btn-tactile"
+                              >
+                                Collect Fee
+                              </button>
+                            )}
 
-                          {isFamilyView && payments.find(p => p.invoiceId === inv.id) && (
-                            <motion.button
-                              whileTap={{ scale: 0.96 }}
-                              onClick={() => {
-                                const p = payments.find(pay => pay.invoiceId === inv.id);
-                                if (p) downloadReceiptPDF(p);
-                              }}
-                              className="px-3 py-1.5 rounded-lg text-xs font-bold text-[#12291F] bg-[#F5F6F4] hover:bg-[#163829] hover:text-white transition-colors cursor-pointer flex items-center gap-1 ml-auto"
-                            >
-                              <Download className="w-3.5 h-3.5" />
-                              <span>Receipt</span>
-                            </motion.button>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
+                            {isFamilyView && payments.find(p => p.invoiceId === inv.id) && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const p = payments.find(pay => pay.invoiceId === inv.id);
+                                  if (p) downloadReceiptPDF(p);
+                                }}
+                                className="px-3 py-1.5 rounded-lg text-xs font-semibold text-[#111915] bg-[#F5F6F4] border border-[#E5E7E4] hover:bg-[#163829] hover:text-white transition-colors cursor-pointer inline-flex items-center gap-1"
+                              >
+                                <Download className="w-3.5 h-3.5" />
+                                <span>PDF Receipt</span>
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
                 </tbody>
               </table>
             </div>
 
             {totalPages > 1 && (
-              <div className="px-4 py-3 bg-[#F5F6F4]/50 border-t border-[#E5E7E4] flex items-center justify-between text-xs text-[#58635D]">
+              <div className="px-4 py-3 bg-[#F5F6F4]/60 border-t border-[#E5E7E4] flex items-center justify-between text-xs text-[#58635D]">
                 <span className="tabular-nums">
                   Page <strong>{page}</strong> of <strong>{totalPages}</strong> ({visibleInvoices.length} invoices)
                 </span>
                 <div className="flex items-center gap-1.5">
                   <button
+                    type="button"
                     disabled={page === 1}
                     onClick={() => setPage(p => Math.max(1, p - 1))}
-                    className="px-2.5 py-1.5 rounded-lg border border-[#E5E7E4] bg-[#FFFFFF] hover:bg-[#F5F6F4] disabled:opacity-40 cursor-pointer flex items-center gap-1 font-bold"
+                    className="px-2.5 py-1.5 rounded-lg border border-[#E5E7E4] bg-white hover:bg-[#F1ECE3] disabled:opacity-40 cursor-pointer flex items-center gap-1 font-semibold text-[#111915]"
                   >
                     <ChevronLeft className="w-3.5 h-3.5" />
                     <span>Prev</span>
                   </button>
                   <button
+                    type="button"
                     disabled={page === totalPages}
                     onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-                    className="px-2.5 py-1.5 rounded-lg border border-[#E5E7E4] bg-[#FFFFFF] hover:bg-[#F5F6F4] disabled:opacity-40 cursor-pointer flex items-center gap-1 font-bold"
+                    className="px-2.5 py-1.5 rounded-lg border border-[#E5E7E4] bg-white hover:bg-[#F1ECE3] disabled:opacity-40 cursor-pointer flex items-center gap-1 font-semibold text-[#111915]"
                   >
                     <span>Next</span>
                     <ChevronRight className="w-3.5 h-3.5" />
@@ -519,87 +540,87 @@ export const FeesPage: React.FC = () => {
         </>
       )}
 
-      {/* TAB 2: SLICE 3 FEE ANALYTICS PAGE */}
+      {/* TAB 2: COLLECTION SUMMARY (Framed-Sheet Bar List Analytics) */}
       {activeTab === 'analytics' && canManageFees && (
         <div className="space-y-6">
-          {/* Top 4 Executive Metrics */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="halden-klein-panel p-5 rounded-2xl">
-              <div className="flex items-center justify-between text-white/80">
-                <span className="text-[11px] font-bold uppercase tracking-wider">Total Deposited</span>
+          {/* Unified 4-Column Divided KPI Strip */}
+          <section className="bg-white rounded-2xl border border-[#E5E7E4] overflow-hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#E5E7E4]">
+            <div className="p-5 bg-[#163829] text-white">
+              <div className="flex items-center justify-between text-[#E6DEC8]">
+                <span className="text-xs font-semibold">Total Collected</span>
                 <Wallet className="w-4 h-4" />
               </div>
-              <div className="text-2xl font-extrabold text-white mt-2 tabular-nums">
+              <div className="text-2xl font-bold mt-2 tabular-nums">
                 ₹{totalDeposited.toLocaleString('en-IN')}
               </div>
-              <p className="text-[11px] text-white/80 mt-1 tabular-nums">
+              <p className="text-xs text-white/80 mt-1 tabular-nums">
                 {collectionPct}% of ₹{totalExpected.toLocaleString('en-IN')} billed
               </p>
             </div>
 
-            <div className="halden-card p-5 rounded-2xl">
+            <div className="p-5">
               <div className="flex items-center justify-between text-[#58635D]">
-                <span className="text-[11px] font-bold uppercase tracking-wider">Students Paid Full</span>
-                <CheckCircle2 className="w-4 h-4 text-emerald-700" />
+                <span className="text-xs font-semibold">Paid in Full</span>
+                <CheckCircle2 className="w-4 h-4 text-[#163829]" />
               </div>
-              <div className="text-2xl font-extrabold text-[#12291F] mt-2 tabular-nums">
+              <div className="text-2xl font-bold text-[#111915] mt-2 tabular-nums">
                 {paidCount}
               </div>
-              <p className="text-[11px] text-emerald-700 font-bold mt-1">
-                Zero outstanding balance
+              <p className="text-xs text-[#163829] font-medium mt-1">
+                Zero balance left
               </p>
             </div>
 
-            <div className="halden-card p-5 rounded-2xl">
+            <div className="p-5">
               <div className="flex items-center justify-between text-[#58635D]">
-                <span className="text-[11px] font-bold uppercase tracking-wider">Pending Fee Students</span>
+                <span className="text-xs font-semibold">Pending Accounts</span>
                 <Users className="w-4 h-4 text-[#163829]" />
               </div>
-              <div className="text-2xl font-extrabold text-[#12291F] mt-2 tabular-nums">
+              <div className="text-2xl font-bold text-[#111915] mt-2 tabular-nums">
                 {pendingCount}
               </div>
-              <p className="text-[11px] text-[#58635D] font-semibold mt-1 tabular-nums">
-                ₹{(totalExpected - totalDeposited).toLocaleString('en-IN')} receivable
+              <p className="text-xs text-[#58635D] mt-1 tabular-nums">
+                ₹{(totalExpected - totalDeposited).toLocaleString('en-IN')} remaining
               </p>
             </div>
 
-            <div className="halden-card p-5 rounded-2xl border-l-4 border-l-rose-600">
+            <div className="p-5">
               <div className="flex items-center justify-between text-[#58635D]">
-                <span className="text-[11px] font-bold uppercase tracking-wider">Immediate Action Fee</span>
-                <AlertTriangle className="w-4 h-4 text-rose-600" />
+                <span className="text-xs font-semibold">Overdue / Due Soon</span>
+                <AlertTriangle className="w-4 h-4 text-[#831C1E]" />
               </div>
-              <div className="text-2xl font-extrabold text-rose-700 mt-2 tabular-nums">
+              <div className="text-2xl font-bold text-[#831C1E] mt-2 tabular-nums">
                 {urgentFeeCount}
               </div>
-              <p className="text-[11px] text-rose-700 font-bold mt-1">
-                Overdue or due within 7 days
+              <p className="text-xs text-[#831C1E] font-medium mt-1">
+                Past due date or within 7 days
               </p>
             </div>
-          </div>
+          </section>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            {/* Class-Wise Fee Collection Progress */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            {/* Left: Class-Wise Collection Bar List */}
             <div className="lg:col-span-7 halden-surface p-6 rounded-2xl space-y-4">
               <div className="flex items-center justify-between border-b border-[#E5E7E4] pb-3">
                 <div>
-                  <h2 className="text-base font-extrabold text-[#12291F]">Class-Wise Collection Ratio (Classes 1–10)</h2>
-                  <p className="text-xs text-[#58635D]">Collected vs Expected Annual Tuition</p>
+                  <h2 className="text-sm font-bold text-[#111915]">Collection by Class (Classes 1–10)</h2>
+                  <p className="text-xs text-[#58635D]">Collected vs annual tuition expected</p>
                 </div>
                 <BarChart3 className="w-4 h-4 text-[#163829]" />
               </div>
 
               <div className="space-y-3">
                 {classBreakdown.map(row => (
-                  <div key={row.className} className="space-y-1">
+                  <div key={row.className} className="space-y-1.5">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-bold text-[#12291F]">{row.className}</span>
+                      <span className="font-semibold text-[#111915]">{row.className}</span>
                       <span className="text-[#58635D] tabular-nums">
-                        <strong className="text-[#12291F]">₹{(row.collected / 100000).toFixed(2)}L</strong> / ₹{(row.expected / 100000).toFixed(2)}L ({row.pct}%)
+                        <strong className="text-[#111915]">₹{(row.collected / 100000).toFixed(2)}L</strong> / ₹{(row.expected / 100000).toFixed(2)}L ({row.pct}%)
                       </span>
                     </div>
-                    <div className="w-full h-2 rounded-full bg-[#F5F6F4] overflow-hidden">
+                    <div className="w-full h-2.5 rounded-full bg-[#F5F6F4] overflow-hidden">
                       <div
-                        className="h-2 rounded-full bg-[#163829]"
+                        className="h-2.5 rounded-full bg-[#163829]"
                         style={{ width: `${row.pct}%` }}
                       />
                     </div>
@@ -608,46 +629,46 @@ export const FeesPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Payment Channel Breakdown & Quick Defaulter Trigger */}
-            <div className="lg:col-span-5 space-y-6">
+            {/* Right: Payment Modes + Reminder Prompt */}
+            <div className="lg:col-span-5 space-y-5">
               <div className="halden-surface p-6 rounded-2xl space-y-4">
                 <div className="border-b border-[#E5E7E4] pb-3">
-                  <h2 className="text-base font-extrabold text-[#12291F]">Deposit Channel Breakdown</h2>
-                  <p className="text-xs text-[#58635D]">100% Zero-Fee Manual Collection Modes</p>
+                  <h2 className="text-sm font-bold text-[#111915]">Payment Modes</h2>
+                  <p className="text-xs text-[#58635D]">Zero gateway deductions across all modes</p>
                 </div>
-                <div className="space-y-3">
+                <div className="divide-y divide-[#ECEEEB]">
                   {modeBreakdown.map(m => (
-                    <div key={m.mode} className="p-3 rounded-xl bg-[#F5F6F4]/55 border border-[#E5E7E4] flex items-center justify-between text-xs">
+                    <div key={m.mode} className="py-3 first:pt-0 last:pb-0 flex items-center justify-between text-xs">
                       <div>
-                        <span className="font-extrabold text-[#12291F] block">{m.mode}</span>
-                        <span className="text-[11px] text-[#58635D] tabular-nums">{m.count} transactions</span>
+                        <span className="font-semibold text-[#111915] block">{m.mode}</span>
+                        <span className="text-[11px] text-[#58635D] tabular-nums">{m.count} payments</span>
                       </div>
                       <div className="text-right tabular-nums">
-                        <span className="font-extrabold text-[#12291F] block">₹{m.total.toLocaleString('en-IN')}</span>
-                        <span className="text-[11px] font-bold text-[#163829]">{m.pct}%</span>
+                        <span className="font-bold text-[#111915] block">₹{m.total.toLocaleString('en-IN')}</span>
+                        <span className="text-[11px] font-medium text-[#163829]">{m.pct}%</span>
                       </div>
                     </div>
                   ))}
                 </div>
               </div>
 
-              <div className="halden-graphite-panel p-5 rounded-2xl space-y-3">
-                <h3 className="text-sm font-extrabold text-white">Action Required: Notify Overdue Students</h3>
-                <p className="text-xs text-white/75 leading-relaxed">
-                  {scopedInvoicesAll.filter(i => i.status === 'overdue').length} overdue accounts can be notified at once to both Parents and Class Teachers.
+              <div className="halden-limestone-panel p-5 rounded-2xl space-y-3">
+                <h3 className="text-sm font-bold text-[#12291F]">Send Overdue Fee Reminders</h3>
+                <p className="text-xs text-[#58635D] leading-relaxed">
+                  {scopedInvoicesAll.filter(i => i.status === 'overdue').length} overdue families can be notified together along with their Class Teachers.
                 </p>
-                <motion.button
-                  whileTap={{ scale: 0.96 }}
+                <button
+                  type="button"
                   onClick={() => {
                     selectAllOverdue();
                     setActiveTab('invoices');
                     setIsBulkModalOpen(true);
                   }}
-                  className="w-full py-2.5 rounded-xl bg-[#163829] hover:bg-[#214E3A] text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full h-10 rounded-xl bg-[#163829] hover:bg-[#214E3A] text-white text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer btn-tactile"
                 >
                   <Send className="w-3.5 h-3.5" />
-                  <span>Notify All Overdue (Parents + Teachers)</span>
-                </motion.button>
+                  <span>Notify Overdue Families &amp; Teachers</span>
+                </button>
               </div>
             </div>
           </div>
@@ -659,17 +680,17 @@ export const FeesPage: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {feeStructures.map(fs => (
             <div key={fs.id} className="halden-card p-5 rounded-2xl space-y-3">
-              <div className="flex items-center justify-between border-b border-[#E5E7E4] pb-2">
-                <h3 className="font-extrabold text-[#12291F] text-sm">{fs.className}</h3>
-                <span className="text-xs font-bold text-[#163829] bg-[#163829]/10 px-2.5 py-0.5 rounded-full tabular-nums">
+              <div className="flex items-center justify-between border-b border-[#E5E7E4] pb-2.5">
+                <h3 className="font-bold text-[#111915] text-sm">{fs.className}</h3>
+                <span className="text-xs font-bold text-[#12291F] bg-[#F1ECE3] border border-[#DCD2C0] px-2.5 py-0.5 rounded-md tabular-nums">
                   ₹{fs.totalAnnualAmount.toLocaleString('en-IN')}/yr
                 </span>
               </div>
-              <div className="space-y-1.5 text-xs">
+              <div className="space-y-2 text-xs">
                 {fs.items.map(item => (
                   <div key={item.id} className="flex items-center justify-between text-[#58635D]">
                     <span>{item.head}</span>
-                    <span className="font-bold text-[#12291F] tabular-nums">₹{item.amount.toLocaleString('en-IN')}</span>
+                    <span className="font-semibold text-[#111915] tabular-nums">₹{item.amount.toLocaleString('en-IN')}</span>
                   </div>
                 ))}
               </div>
@@ -683,43 +704,43 @@ export const FeesPage: React.FC = () => {
         <div className="halden-surface rounded-2xl overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#F5F6F4]/60 text-[#58635D] font-bold border-b border-[#E5E7E4] uppercase tracking-wider text-[11px]">
+              <thead className="text-[#58635D] font-semibold border-b border-[#E5E7E4] text-xs">
                 <tr>
                   <th className="py-3.5 px-4">Receipt #</th>
                   <th className="py-3.5 px-4">Student</th>
                   <th className="py-3.5 px-4">Date</th>
                   <th className="py-3.5 px-4 text-right">Amount</th>
-                  <th className="py-3.5 px-4">Mode & Ref</th>
+                  <th className="py-3.5 px-4">Mode &amp; Reference</th>
                   <th className="py-3.5 px-4">Recorded By</th>
-                  <th className="py-3.5 px-4 text-right">PDF Receipt</th>
+                  <th className="py-3.5 px-4 text-right">PDF</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E5E7E4]/55">
+              <tbody className="divide-y divide-[#ECEEEB]">
                 {visiblePayments.slice(0, 50).map(pay => (
-                  <tr key={pay.id} className="hover:bg-[#F5F6F4]/45 transition-colors">
-                    <td className="py-3.5 px-4 font-bold text-[#12291F] tabular-nums">{pay.receiptNo}</td>
+                  <tr key={pay.id} className="hover:bg-[#F5F6F4]/60 transition-colors">
+                    <td className="py-3.5 px-4 font-semibold text-[#111915] tabular-nums">{pay.receiptNo}</td>
                     <td className="py-3.5 px-4">
-                      <span className="font-bold text-[#12291F] block">{pay.studentName}</span>
+                      <span className="font-semibold text-[#111915] block">{pay.studentName}</span>
                       <span className="text-[11px] text-[#58635D]">{pay.className}</span>
                     </td>
                     <td className="py-3.5 px-4 text-[#58635D] tabular-nums">{pay.paidOn}</td>
-                    <td className="py-3.5 px-4 text-emerald-700 font-extrabold text-right tabular-nums">
+                    <td className="py-3.5 px-4 text-[#163829] font-bold text-right tabular-nums">
                       ₹{pay.amount.toLocaleString('en-IN')}
                     </td>
                     <td className="py-3.5 px-4">
-                      <span className="text-[#12291F] block font-semibold">{pay.mode}</span>
-                      <span className="text-[10px] text-[#58635D]">{pay.reference}</span>
+                      <span className="text-[#111915] block font-medium">{pay.mode}</span>
+                      <span className="text-[11px] text-[#58635D] tabular-nums">{pay.reference}</span>
                     </td>
                     <td className="py-3.5 px-4 text-[#58635D]">{pay.recordedBy}</td>
                     <td className="py-3.5 px-4 text-right">
-                      <motion.button
-                        whileTap={{ scale: 0.96 }}
+                      <button
+                        type="button"
                         onClick={() => downloadReceiptPDF(pay)}
-                        className="px-2.5 py-1.5 rounded-lg text-xs font-bold text-[#12291F] bg-[#F5F6F4] hover:bg-[#163829] hover:text-white transition-colors cursor-pointer flex items-center gap-1 ml-auto"
+                        className="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[#111915] bg-[#F5F6F4] border border-[#E5E7E4] hover:bg-[#163829] hover:text-white transition-colors cursor-pointer inline-flex items-center gap-1"
                       >
                         <Download className="w-3.5 h-3.5" />
                         <span>PDF</span>
-                      </motion.button>
+                      </button>
                     </td>
                   </tr>
                 ))}
@@ -729,108 +750,109 @@ export const FeesPage: React.FC = () => {
         </div>
       )}
 
-      {/* MODAL: BULK DEFAULTER NOTICE (PARENTS + TEACHERS) */}
+      {/* MODAL: BULK FEE REMINDER */}
       <AnimatePresence>
         {isBulkModalOpen && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-[#12291F]/45 backdrop-blur-sm p-4"
+            transition={{ duration: 0.15 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[#12291F]/40 p-4"
             onClick={() => setIsBulkModalOpen(false)}
           >
             <motion.div
-              initial={{ scale: 0.96, opacity: 0, y: 10 }}
-              animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.96, opacity: 0, y: 10 }}
-              transition={{ type: 'spring', stiffness: 360, damping: 28 }}
+              initial={{ scale: 0.98, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.98, opacity: 0 }}
+              transition={{ duration: 0.15 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-lg bg-[#FFFFFF] p-6 rounded-2xl border border-[#E5E7E4] shadow-2xl space-y-4"
+              className="w-full max-w-lg bg-white p-6 rounded-2xl border border-[#E5E7E4] shadow-2xl space-y-4"
             >
               <div className="flex items-center justify-between border-b border-[#E5E7E4] pb-3">
                 <div>
-                  <span className="text-[10px] text-[#163829] uppercase font-extrabold tracking-wider">
-                    Simultaneous Dual Broadcast
-                  </span>
-                  <h3 className="text-base font-extrabold text-[#12291F]">Send Bulk Fee Notice</h3>
+                  <span className="text-xs font-semibold text-[#163829]">Parent + Class Teacher Notice</span>
+                  <h3 className="text-base font-bold text-[#111915]">Send Fee Due Reminder</h3>
                 </div>
                 <button
+                  type="button"
                   onClick={() => setIsBulkModalOpen(false)}
-                  className="text-[#58635D] hover:text-[#12291F] p-1.5 rounded-lg bg-[#F5F6F4] cursor-pointer"
+                  aria-label="Close reminder dialog"
+                  className="text-[#58635D] hover:text-[#111915] p-1.5 rounded-lg bg-[#F5F6F4] cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
               <form onSubmit={handleSendBulkSubmit} className="space-y-3 text-xs">
-                <div className="p-3 rounded-xl bg-[#F5F6F4] border border-[#E5E7E4] font-semibold text-[#12291F]">
-                  Sending to <strong className="text-[#163829]">{selectedInvoiceIds.length}</strong> selected student account(s). Both their <strong>Parents</strong> and <strong>Respective Class Teachers</strong> will be notified immediately.
+                <div className="p-3.5 rounded-xl bg-[#F1ECE3] border border-[#DCD2C0] font-medium text-[#12291F]">
+                  Notifying <strong>{selectedInvoiceIds.length}</strong> selected student account(s). Both their <strong>Parents</strong> and <strong>Class Teachers</strong> receive this reminder immediately.
                 </div>
 
                 <div>
-                  <label className="block text-[#12291F] font-bold mb-1">Reminder Title</label>
+                  <label className="block text-[#111915] font-semibold mb-1.5">Reminder Title</label>
                   <input
                     type="text"
                     value={bulkTitle}
                     onChange={(e) => setBulkTitle(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-white border border-[#E5E7E4] text-[#12291F] font-semibold"
+                    className="w-full h-10 px-3 rounded-xl bg-white border border-[#D1D5DB] text-[#111915] font-medium"
                     required
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[#12291F] font-bold mb-1">Message to Parents & Teachers</label>
+                  <label className="block text-[#111915] font-semibold mb-1.5">Message</label>
                   <textarea
                     rows={4}
                     value={bulkMessage}
                     onChange={(e) => setBulkMessage(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-white border border-[#E5E7E4] text-[#12291F] resize-none"
+                    className="w-full p-3 rounded-xl bg-white border border-[#D1D5DB] text-[#111915] resize-none"
                     required
                   />
                 </div>
 
-                <motion.button
-                  whileTap={{ scale: 0.96 }}
+                <button
                   type="submit"
-                  className="w-full py-2.5 rounded-xl bg-[#163829] hover:bg-[#12291F] text-white font-bold flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full h-10 rounded-xl bg-[#163829] hover:bg-[#214E3A] text-white font-semibold flex items-center justify-center gap-2 cursor-pointer btn-tactile"
                 >
                   <Send className="w-4 h-4" />
-                  <span>Dispatch to All Selected Parents & Teachers</span>
-                </motion.button>
+                  <span>Send Reminders</span>
+                </button>
               </form>
             </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* MODAL: RECORD OFFLINE PAYMENT */}
+      {/* MODAL: COLLECT PAYMENT */}
       <AnimatePresence>
         {isRecordModalOpen && recordTargetInvoice && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-[#12291F]/45 backdrop-blur-sm p-4"
+            transition={{ duration: 0.15 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[#12291F]/40 p-4"
             onClick={() => setIsRecordModalOpen(false)}
           >
             <motion.div
-              initial={{ scale: 0.96, opacity: 0, y: 10 }}
-              animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.96, opacity: 0, y: 10 }}
-              transition={{ type: 'spring', stiffness: 360, damping: 28 }}
+              initial={{ scale: 0.98, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.98, opacity: 0 }}
+              transition={{ duration: 0.15 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-md bg-[#FFFFFF] p-6 rounded-2xl border border-[#E5E7E4] shadow-2xl space-y-4"
+              className="w-full max-w-md bg-white p-6 rounded-2xl border border-[#E5E7E4] shadow-2xl space-y-4"
             >
               <div className="flex items-center justify-between border-b border-[#E5E7E4] pb-3">
                 <div>
-                  <span className="text-[10px] text-[#163829] uppercase font-extrabold tracking-wider">
-                    Cash Counter Entry
-                  </span>
-                  <h3 className="text-base font-extrabold text-[#12291F]">Record Offline Payment</h3>
+                  <span className="text-xs font-semibold text-[#163829]">Fee Office Receipt</span>
+                  <h3 className="text-base font-bold text-[#111915]">Collect Fee Payment</h3>
                 </div>
                 <button
+                  type="button"
                   onClick={() => setIsRecordModalOpen(false)}
-                  className="text-[#58635D] hover:text-[#12291F] p-1.5 rounded-lg bg-[#F5F6F4] cursor-pointer"
+                  aria-label="Close payment dialog"
+                  className="text-[#58635D] hover:text-[#111915] p-1.5 rounded-lg bg-[#F5F6F4] cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -838,85 +860,84 @@ export const FeesPage: React.FC = () => {
 
               <form onSubmit={handleSubmitPayment} className="space-y-3 text-xs">
                 {recordError && (
-                  <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 font-semibold">
+                  <div className="p-2.5 rounded-lg bg-[#FFEDEA] border border-rose-200 text-[#831C1E] font-semibold">
                     {recordError}
                   </div>
                 )}
 
-                <div className="p-3.5 rounded-xl bg-[#F5F6F4] border border-[#E5E7E4] space-y-1">
+                <div className="p-3.5 rounded-xl bg-[#F1ECE3] border border-[#DCD2C0] space-y-1.5">
                   <div className="flex justify-between text-[#58635D]">
-                    <span>Student:</span>
-                    <span className="font-bold text-[#12291F]">{recordTargetInvoice.studentName}</span>
+                    <span>Student</span>
+                    <span className="font-bold text-[#111915]">{recordTargetInvoice.studentName}</span>
                   </div>
                   <div className="flex justify-between text-[#58635D]">
-                    <span>Invoice #:</span>
-                    <span className="font-bold text-[#12291F]">{recordTargetInvoice.invoiceNo}</span>
+                    <span>Invoice #</span>
+                    <span className="font-semibold text-[#111915] tabular-nums">{recordTargetInvoice.invoiceNo}</span>
                   </div>
                   <div className="flex justify-between text-[#58635D]">
-                    <span>Pending Balance:</span>
-                    <span className="font-extrabold text-rose-700 tabular-nums">
+                    <span>Remaining Balance</span>
+                    <span className="font-bold text-[#831C1E] tabular-nums">
                       ₹{recordTargetInvoice.balanceAmount.toLocaleString('en-IN')}
                     </span>
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-[#12291F] font-bold mb-1">Payment Amount (INR)</label>
+                  <label className="block text-[#111915] font-semibold mb-1.5">Amount Received (₹)</label>
                   <input
                     type="number"
                     value={paymentAmount}
                     onChange={(e) => setPaymentAmount(Number(e.target.value))}
-                    className="w-full px-3 py-2 rounded-xl bg-white border border-[#E5E7E4] text-[#12291F] font-bold focus:outline-none focus:border-[#163829]"
+                    className="w-full h-10 px-3 rounded-xl bg-white border border-[#D1D5DB] text-[#111915] font-bold tabular-nums focus:outline-none focus:border-[#163829]"
                     max={recordTargetInvoice.balanceAmount}
                     min={1}
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[#12291F] font-bold mb-1">Payment Mode</label>
+                  <label className="block text-[#111915] font-semibold mb-1.5">Payment Method</label>
                   <select
                     value={paymentMode}
                     onChange={(e) => setPaymentMode(e.target.value as any)}
-                    className="w-full px-3 py-2 rounded-xl bg-white border border-[#E5E7E4] text-[#12291F] font-semibold focus:outline-none focus:border-[#163829]"
+                    className="w-full h-10 px-3 rounded-xl bg-white border border-[#D1D5DB] text-[#111915] font-medium focus:outline-none focus:border-[#163829]"
                   >
                     <option value="UPI">UPI (GooglePay / PhonePe / Paytm)</option>
                     <option value="Cash">Cash (Counter Deposit)</option>
                     <option value="Cheque">Cheque / Demand Draft</option>
-                    <option value="Bank Transfer">NEFT / RTGS / IMPS</option>
+                    <option value="Bank Transfer">Bank Transfer (NEFT / RTGS / IMPS)</option>
                   </select>
                 </div>
 
                 <div>
-                  <label className="block text-[#12291F] font-bold mb-1">Transaction Reference / UTR #</label>
+                  <label className="block text-[#111915] font-semibold mb-1.5">Reference / UTR Number</label>
                   <input
                     type="text"
                     value={paymentReference}
                     onChange={(e) => setPaymentReference(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-white border border-[#E5E7E4] text-[#12291F] focus:outline-none focus:border-[#163829]"
+                    className="w-full h-10 px-3 rounded-xl bg-white border border-[#D1D5DB] text-[#111915] tabular-nums focus:outline-none focus:border-[#163829]"
                     required
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[#12291F] font-bold mb-1">Notes (Optional)</label>
+                  <label className="block text-[#111915] font-semibold mb-1.5">Notes (Optional)</label>
                   <input
                     type="text"
                     placeholder="e.g. Cleared Term 2 balance"
                     value={paymentNotes}
                     onChange={(e) => setPaymentNotes(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-white border border-[#E5E7E4] text-[#12291F] focus:outline-none focus:border-[#163829]"
+                    className="w-full h-10 px-3 rounded-xl bg-white border border-[#D1D5DB] text-[#111915] focus:outline-none focus:border-[#163829]"
                   />
                 </div>
 
                 <div className="pt-2">
-                  <motion.button
-                    whileTap={{ scale: 0.96 }}
+                  <button
                     type="submit"
-                    className="w-full py-2.5 rounded-xl text-xs font-bold text-white bg-[#163829] hover:bg-[#12291F] shadow-md flex items-center justify-center gap-2 cursor-pointer"
+                    className="w-full h-11 rounded-xl text-xs font-semibold text-white bg-[#163829] hover:bg-[#214E3A] flex items-center justify-center gap-2 cursor-pointer btn-tactile"
                   >
                     <CheckCircle2 className="w-4 h-4" />
-                    <span>Confirm Payment & Download Receipt</span>
-                  </motion.button>
+                    <span>Save Payment &amp; Download Receipt PDF</span>
+                  </button>
                 </div>
               </form>
             </motion.div>
