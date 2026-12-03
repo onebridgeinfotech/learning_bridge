@@ -58,7 +58,7 @@ function runTest(name: string, fn: () => void) {
   }
 }
 
-console.log('\nCampusly Automated Domain & Security Verification\n' + '='.repeat(52));
+console.log('\nClassBridge Automated Domain & Security Verification\n' + '='.repeat(52));
 
 const students = generateSyntheticStudents();
 const { invoices, payments } = generateInitialInvoicesAndPayments(students);

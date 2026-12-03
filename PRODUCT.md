@@ -18,7 +18,7 @@ Indian K–10 school staff and families across Classes 1–10 (sections A, B, C)
 
 ## Product Purpose
 
-Campusly replaces paper registers and scattered WhatsApp groups with a single school management platform covering academics (homework, remarks, marks/exams, attendance), student records, fee ledgers and receipts, targeted notices, and parent complaints. The immediate goal is preparing for a live deployment at a single specific school after upcoming feature updates and additions are completed.
+ClassBridge replaces paper registers and scattered WhatsApp groups with a single school management platform covering academics (homework, remarks, marks/exams, attendance), student records, fee ledgers and receipts, targeted notices, and parent complaints. The immediate goal is preparing for a live deployment at a single specific school after upcoming feature updates and additions are completed.
 
 ## Positioning
 
@@ -41,7 +41,7 @@ Engineered specifically for Indian K–10 institutions on a 100% free-tier archi
 
 ## Brand Commitments
 
-- **Default identity:** Campusly by One Bridge Infotech (until customized per school in Admin Settings).
+- **Default identity:** ClassBridge by One Bridge Infotech (until customized per school in Admin Settings).
 - **Language:** English UI and in-app notifications.
 
 ## Evidence on Hand

@@ -197,7 +197,7 @@ export const FeesPage: React.FC = () => {
     doc.setFontSize(8);
     doc.setFont('helvetica', 'italic');
     doc.setTextColor(94, 93, 89);
-    doc.text('This is a computer-generated fee acknowledgment issued by Campusly.', 14, 180);
+    doc.text('This is a computer-generated fee acknowledgment issued by ClassBridge.', 14, 180);
     doc.text(`Recorded By: ${pay.recordedBy} | Zero Payment Gateway Charges.`, 14, 186);
 
     doc.save(`${pay.receiptNo}_${pay.studentName.replace(/\s+/g, '_')}.pdf`);

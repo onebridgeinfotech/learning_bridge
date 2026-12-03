@@ -572,7 +572,7 @@ export const LoginPage: React.FC = () => {
           </div>
           <div className="leading-none">
             <span className="text-lg md:text-xl font-black tracking-tight text-white">
-              CAMPUSLY<span className="text-white/65 font-semibold ml-1 hidden sm:inline">SCHOOL</span>
+              CLASSBRIDGE<span className="text-white/65 font-semibold ml-1 hidden sm:inline">SCHOOL</span>
             </span>
             <span className="block text-[9px] uppercase tracking-[0.22em] text-[#FFC857] font-semibold mt-0.5">
               {schoolSettings.schoolName}
@@ -647,7 +647,7 @@ export const LoginPage: React.FC = () => {
             className="fixed inset-0 z-50 bg-[#0A1A14]/98 backdrop-blur-2xl p-6 flex flex-col justify-between lg:hidden"
           >
             <div className="flex items-center justify-between">
-              <span className="text-lg font-black text-white">CAMPUSLY</span>
+              <span className="text-lg font-black text-white">CLASSBRIDGE</span>
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
@@ -1205,7 +1205,7 @@ export const LoginPage: React.FC = () => {
               </h2>
             </div>
             <p className="text-sm text-white/65 max-w-md">
-              Hover or tap any panel across Primary, High School STEM, Athletics, and Study Commons to inspect how Campusly structures school operations.
+              Hover or tap any panel across Primary, High School STEM, Athletics, and Study Commons to inspect how ClassBridge structures school operations.
             </p>
           </div>
 
@@ -1481,7 +1481,7 @@ export const LoginPage: React.FC = () => {
                 <span className="font-black text-lg tracking-tight">{schoolSettings.schoolName}</span>
               </div>
               <p className="text-white/65 max-w-md leading-relaxed">
-                {schoolSettings.tagline} — Powered by Campusly K–10 Operating System on 100% Free-Tier Cloud &amp; Postgres RLS Architecture.
+                {schoolSettings.tagline} — Powered by ClassBridge K–10 Operating System on 100% Free-Tier Cloud &amp; Postgres RLS Architecture.
               </p>
             </div>
 
@@ -1503,8 +1503,8 @@ export const LoginPage: React.FC = () => {
 
           {/* Giant Knockout Wordmark (OUTBOX Style Footer Signature) */}
           <div className="relative py-6 border-y border-white/10 text-center select-none overflow-hidden">
-            <span className="block text-[13vw] lg:text-[10vw] font-black tracking-tighter leading-none text-white/95 hover:text-[#FFC857] transition-colors duration-500">
-              CAMPUSLY.
+            <span className="block text-[10.5vw] lg:text-[8.5vw] font-black tracking-tighter leading-none text-white/95 hover:text-[#FFC857] transition-colors duration-500">
+              CLASSBRIDGE.
             </span>
           </div>
 
@@ -1593,7 +1593,7 @@ export const LoginPage: React.FC = () => {
 
                 <div className="space-y-3 pr-6">
                   <span className="text-[11px] font-bold uppercase tracking-widest text-[#1A4F36]">
-                    Campusly Module Spec
+                    ClassBridge Module Spec
                   </span>
                   <h3 className="text-2xl font-bold text-[#111827] leading-tight">
                     {selectedHighlight.title}

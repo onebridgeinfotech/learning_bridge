@@ -141,8 +141,8 @@ export const BusLiveMap: React.FC<BusLiveMapProps> = ({
         }
       }));
 
-    const sourceId = 'campusly-bus-routes-src';
-    const layerId = 'campusly-bus-routes-line';
+    const sourceId = 'classbridge-bus-routes-src';
+    const layerId = 'classbridge-bus-routes-line';
     const geojsonData = { type: 'FeatureCollection' as const, features };
 
     const existingSource = map.getSource(sourceId) as GeoJSONSource | undefined;

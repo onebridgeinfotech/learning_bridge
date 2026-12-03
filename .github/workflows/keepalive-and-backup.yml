@@ -1,4 +1,4 @@
-name: Campusly 100% Free Keep-Alive & Backup
+name: ClassBridge 100% Free Keep-Alive & Backup
 
 on:
   schedule:
@@ -41,7 +41,7 @@ jobs:
         if: env.DATABASE_URL != ''
         run: |
           mkdir -p backups
-          pg_dump "${{ secrets.DATABASE_URL }}" | gzip > backups/campusly_$(date +%Y%m%d_%H%M%S).sql.gz
+          pg_dump "${{ secrets.DATABASE_URL }}" | gzip > backups/classbridge_$(date +%Y%m%d_%H%M%S).sql.gz
           echo "Database dump created."
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}

@@ -534,7 +534,7 @@ export const SettingsPage: React.FC = () => {
 
             <div className="lg:col-span-8 p-5 rounded-2xl bg-white border border-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="text-xs text-[#58635D]">
-                <strong className="text-[#111915] block text-sm mb-0.5">Restore Campusly Demo Data</strong>
+                <strong className="text-[#111915] block text-sm mb-0.5">Restore ClassBridge Demo Data</strong>
                 Any new payments, notices, or admissions added in this browser session will be reset.
               </div>
               <button

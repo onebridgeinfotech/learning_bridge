@@ -60,7 +60,7 @@ import { isSupabaseConfigured, supabase } from '../lib/supabase';
 export type { TeacherMatchInput };
 import confetti from 'canvas-confetti';
 
-const STORAGE_PREFIX = 'campusly_v2_';
+const STORAGE_PREFIX = 'classbridge_v1_';
 
 export interface FeeMasterStudentPayload {
   admissionNo: string;
@@ -1526,7 +1526,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const resetDemoData = () => {
     Object.keys(localStorage)
-      .filter(k => k.startsWith(STORAGE_PREFIX) || k.startsWith('campusly_'))
+      .filter(k => k.startsWith(STORAGE_PREFIX) || k.startsWith('classbridge_') || k.startsWith('campusly_'))
       .forEach(k => localStorage.removeItem(k));
 
     const freshStudents = generateSyntheticStudents();

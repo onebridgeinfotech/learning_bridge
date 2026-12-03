@@ -1,4 +1,4 @@
-# Campusly — Intelligent School Management Platform
+# ClassBridge — Intelligent School Management Platform
 
 A modern, production-grade school management platform engineered specifically for Indian K–10 institutions (Classes 1–10 with sections A, B, C; ~900 students across Primary and High School wings).
 
